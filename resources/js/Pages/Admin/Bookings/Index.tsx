@@ -36,8 +36,8 @@ export default function AdminBookings({ bookings, stats, activeStatus, filters, 
 
   return (
     <AdminLayout title="Bookings">
-      <AdminPageHeader eyebrow="Customer activity" title="Bookings" description="Track every booking from first request to completed trip." actions={<span className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-500 shadow-sm"><strong className="text-slate-900">{bookings.data.length}</strong> on this page</span>} />
-      <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <AdminPageHeader eyebrow="Customer activity" title="Bookings" description="Track every booking from first request to completed trip." actions={<span className="rounded-xl bg-cyan-50 px-4 py-2.5 text-sm text-slate-500"><strong className="text-[var(--ocean)]">{bookings.data.length}</strong> on this page</span>} />
+      <div className="mb-6 mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <SummaryCard label="Needs attention" value={stats.pending} icon={Clock3} tone="bg-amber-50 text-amber-700" />
         <SummaryCard label="Confirmed" value={stats.confirmed} icon={CheckCircle2} tone="bg-emerald-50 text-emerald-700" />
         <SummaryCard label="Upcoming trips" value={stats.upcoming} icon={CalendarCheck2} tone="bg-sky-50 text-sky-700" />
@@ -46,7 +46,7 @@ export default function AdminBookings({ bookings, stats, activeStatus, filters, 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <AdminFilterTabs items={filterTabs} />
         <div className="flex flex-wrap gap-2">
-          <form onSubmit={submitSearch} className="flex min-w-64 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <form onSubmit={submitSearch} className="flex min-w-64 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[var(--shadow-card)] focus-within:border-[var(--turquoise)]">
             <Search className="ml-3 mt-3 h-4 w-4 text-slate-400" />
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Reference, name or phone" className="min-w-0 flex-1 border-0 px-3 py-2.5 text-sm outline-none" />
             <button className="bg-[var(--ocean)] px-4 text-xs font-bold text-white">Search</button>
@@ -56,7 +56,7 @@ export default function AdminBookings({ bookings, stats, activeStatus, filters, 
       </div>
       {bookings.data.length ? <>
         <div className="grid gap-3 md:hidden">
-          {bookings.data.map((booking) => <article key={booking.reference} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          {bookings.data.map((booking) => <article key={booking.reference} className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-[var(--shadow-card)]">
             <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold text-[var(--ocean)]">{booking.reference}</p><h2 className="mt-1 font-display text-lg font-bold text-slate-950">{booking.fullName}</h2></div><AdminStatusBadge status={booking.status} /></div>
             <div className="mt-4 rounded-xl bg-slate-50 p-3"><p className="font-semibold text-slate-800">{booking.tour}</p><p className="mt-1 text-xs text-slate-500">{booking.travelDate} · {booking.guests} guest{booking.guests === 1 ? "" : "s"}</p></div>
             <div className="mt-3 text-sm text-slate-600"><p>{booking.whatsapp}</p><p className="mt-0.5 text-xs text-slate-400">{booking.email || "No email provided"}</p></div>
@@ -86,5 +86,5 @@ export default function AdminBookings({ bookings, stats, activeStatus, filters, 
 }
 
 function SummaryCard({ label, value, icon: Icon, tone }: { label: string; value: number; icon: typeof Clock3; tone: string }) {
-  return <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5"><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon className="h-5 w-5" /></span><div><strong className="font-display text-2xl text-slate-950">{value}</strong><p className="text-xs font-semibold text-slate-500 md:text-sm">{label}</p></div></div>;
+  return <div className="relative flex items-center gap-3 overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-[var(--shadow-card)] md:p-5"><span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[var(--turquoise)] to-[var(--accent)]"/><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon className="h-5 w-5" /></span><div><strong className="font-display text-2xl text-[var(--ocean)]">{value}</strong><p className="text-xs font-semibold text-slate-500 md:text-sm">{label}</p></div></div>;
 }

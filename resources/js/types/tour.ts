@@ -13,25 +13,21 @@ export type TourCardData = {
     experienceType: string;
     minimumAge: number | null;
     difficulty: string | null;
-    pricing?: TourPricing;
+    pricing?: Pick<TourPricing, "perAdultRates" | "fixedGroupGuestLimit">;
 };
 
 export type TourPricing = {
+    fixedGroupGuestLimit?: number | null;
+    perAdultRates?: import("@/lib/perAdultPricing").PerAdultRates | null;
     sharedAvailable: boolean;
     sharedAdultPrice: number | null;
+    sharedGroupAdultPrice: number | null;
     sharedChildPrice: number | null;
     sharedInfantPrice: number | null;
     privateAvailable: boolean;
-    privatePricingModel: "group_total" | "per_person_tiered" | "quote_only";
     privateTiers: Array<{ min: number; max: number; price: number | null }>;
-    privatePerPersonTiers: Array<{ min: number; max: number; price: number | null }>;
-    privateChildPrice: number | null;
-    privateInfantPrice: number | null;
     privateChildSupplement: number | null;
-    privateMaxOnlineGuests: number;
     largeGroupQuote: boolean;
-    pricingNote: string | null;
-    bookingStyleLabel: string | null;
 };
 
 export type TourCategoryData = {

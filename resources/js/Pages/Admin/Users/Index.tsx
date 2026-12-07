@@ -93,10 +93,10 @@ function UserEditor({ user, roles, onCancel }: { user?: User; roles: Record<stri
           <span className="text-xs leading-5 text-slate-400">{roles[data.role]?.description}</span>
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={user ? "New password (optional)" : "Temporary password"} error={errors.password}><input required={!user} type="password" autoComplete="new-password" value={data.password} onChange={(event) => setData("password", event.target.value)} className={input} placeholder="At least 10 characters" /></Field>
+          <Field label={user ? "New password (optional)" : "Temporary password"} error={errors.password}><input required={!user} minLength={6} type="password" autoComplete="new-password" value={data.password} onChange={(event) => setData("password", event.target.value)} className={input} placeholder="At least 6 characters" /></Field>
           <Field label="Confirm password" error={errors.password_confirmation}><input required={!user || Boolean(data.password)} type="password" autoComplete="new-password" value={data.password_confirmation} onChange={(event) => setData("password_confirmation", event.target.value)} className={input} /></Field>
         </div>
-        <p className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500"><KeyRound className="mt-0.5 h-4 w-4 shrink-0" /> Passwords require at least 10 characters, including letters and numbers.</p>
+        <p className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500"><KeyRound className="mt-0.5 h-4 w-4 shrink-0" /> Passwords require at least 6 characters, including letters and numbers.</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3 sm:px-6">

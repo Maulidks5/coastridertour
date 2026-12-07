@@ -12,7 +12,7 @@ trait SendsSubmissionEmail
     private function sendSubmissionEmail(NewWebsiteSubmission $message): void
     {
         try {
-            Mail::to(config('mail.admin_address'))->send($message);
+            Mail::to(config('mail.admin_address'))->queue($message);
         } catch (Throwable $exception) {
             Log::error('Website submission email could not be sent.', [
                 'reference' => $message->reference,

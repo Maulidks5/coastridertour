@@ -44,27 +44,28 @@
   --card-foreground: oklch(0.20 0.04 240);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.20 0.04 240);
-  --primary: #075faa;
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: #18a8e0;
-  --secondary-foreground: oklch(0.20 0.04 240);
+  --primary: #005cb9;
+  --primary-foreground: #fff;
+  --secondary: #74bdff;
+  --secondary-foreground: #082754;
   --muted: oklch(0.96 0.01 220);
   --muted-foreground: oklch(0.50 0.03 240);
-  --accent: #f28c28;
-  --accent-foreground: oklch(0.20 0.04 240);
+  --accent: #a04400;
+  --accent-foreground: #fff;
   --destructive: oklch(0.60 0.22 25);
   --destructive-foreground: oklch(0.99 0 0);
   --border: oklch(0.92 0.015 220);
   --input: oklch(0.94 0.015 220);
-  --ring: #18a8e0;
+  --ring: #0068c8;
 
-  --ocean: #075faa;
-  --turquoise: #18a8e0;
-  --gold: #f58220;
-  --sand: #f3f8fb;
+  --ocean: #082754;
+  --turquoise: #0068c8;
+  --blue-on-dark: #74bdff;
+  --gold: #ff9029;
+  --sand: #eef5ff;
 
-  --gradient-ocean: linear-gradient(135deg, #064f8f, #18a8e0);
-  --gradient-sunset: linear-gradient(135deg, #18a8e0, #f58220);
+  --gradient-ocean: linear-gradient(135deg, #082754, #005cb9);
+  --gradient-sunset: linear-gradient(135deg, #ff9029, #f57b00);
   --shadow-soft: 0 10px 30px -12px rgb(7 95 170 / 0.24);
   --shadow-card: 0 4px 20px -6px rgb(7 95 170 / 0.14);
 }
@@ -82,14 +83,5 @@
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
-  }
-}
-
-@layer utilities {
-  .no-scrollbar {
-    scrollbar-width: none;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
   }
 }

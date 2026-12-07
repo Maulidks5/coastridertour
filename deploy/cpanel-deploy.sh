@@ -2,102 +2,136 @@
 
 set -Eeuo pipefail
 
-PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ACCOUNT_HOME="${CPANEL_ACCOUNT_HOME:-$(getent passwd "$(id -un)" | cut -d: -f6)}"
-PUBLIC_ROOT="${ACCOUNT_HOME}/public_html"
-SECRETS_FILE="${ACCOUNT_HOME}/.coastrider-tour.env"
+APP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$APP_ROOT"
+umask 027
 
-if [[ -z "${ACCOUNT_HOME}" || "${ACCOUNT_HOME}" == "/" ]]; then
-    echo "Unable to determine the cPanel account home directory." >&2
+SEED_INITIAL_CATALOG=0
+if [[ "${1:-}" == "--seed-initial-catalog" && $# == 1 ]]; then
+    SEED_INITIAL_CATALOG=1
+elif [[ $# != 0 ]]; then
+    printf "Usage: %s [--seed-initial-catalog]\n" "$0" >&2
     exit 1
 fi
 
-if [[ ! -d "${PUBLIC_ROOT}" ]]; then
-    echo "Expected public directory not found: ${PUBLIC_ROOT}" >&2
-    exit 1
-fi
+log() {
+    printf '[Coast Rider deploy] %s\n' "$1"
+}
 
-if [[ ! -f "${SECRETS_FILE}" ]]; then
-    echo "Missing production environment file: ${SECRETS_FILE}" >&2
-    echo "Copy deploy/env.production.example there, fill its secrets, then deploy again." >&2
+fail() {
+    printf '[Coast Rider deploy] ERROR: %s\n' "$1" >&2
     exit 1
-fi
+}
 
-PHP_BIN="/opt/cpanel/ea-php83/root/usr/bin/php"
-if [[ ! -x "${PHP_BIN}" ]]; then
+if [[ -n "${CPANEL_PHP_BIN:-}" ]]; then
+    PHP_BIN="$CPANEL_PHP_BIN"
+elif [[ -x /opt/cpanel/ea-php84/root/usr/bin/php ]]; then
+    PHP_BIN=/opt/cpanel/ea-php84/root/usr/bin/php
+else
     PHP_BIN="$(command -v php || true)"
 fi
 
-if [[ -z "${PHP_BIN}" ]]; then
-    echo "PHP CLI was not found." >&2
-    exit 1
-fi
-
-COMPOSER_BIN="$(command -v composer || true)"
-if [[ -z "${COMPOSER_BIN}" && -f "${ACCOUNT_HOME}/bin/composer" ]]; then
-    COMPOSER_BIN="${ACCOUNT_HOME}/bin/composer"
-fi
-if [[ -z "${COMPOSER_BIN}" && -x "/opt/cpanel/composer/bin/composer" ]]; then
-    COMPOSER_BIN="/opt/cpanel/composer/bin/composer"
-fi
-
-if [[ -z "${COMPOSER_BIN}" ]]; then
-    echo "Composer was not found. Ask the host to enable Composer for this account." >&2
-    exit 1
-fi
-
-cd "${PROJECT_ROOT}"
-install -m 600 "${SECRETS_FILE}" .env
-if grep -q '^PUBLIC_STORAGE_ROOT=' .env; then
-    sed -i "s|^PUBLIC_STORAGE_ROOT=.*|PUBLIC_STORAGE_ROOT=${PUBLIC_ROOT}/storage|" .env
+if [[ -n "${CPANEL_COMPOSER_BIN:-}" ]]; then
+    COMPOSER_BIN="$CPANEL_COMPOSER_BIN"
+elif [[ -x /opt/cpanel/composer/bin/composer ]]; then
+    COMPOSER_BIN=/opt/cpanel/composer/bin/composer
 else
-    printf '\nPUBLIC_STORAGE_ROOT=%s/storage\n' "${PUBLIC_ROOT}" >> .env
+    COMPOSER_BIN="$(command -v composer || true)"
 fi
-mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+
+[[ -n "$PHP_BIN" && -x "$PHP_BIN" ]] || fail "PHP CLI was not found. Set CPANEL_PHP_BIN to the PHP 8.4.1+ binary."
+[[ -n "$COMPOSER_BIN" && -x "$COMPOSER_BIN" ]] || fail "Composer was not found. Set CPANEL_COMPOSER_BIN to the Composer binary."
+
+ENV_SOURCE="${CPANEL_ENV_FILE:-${HOME}/.coast-rider.env}"
+if [[ ! -f .env && -f "$ENV_SOURCE" ]]; then
+    log "Installing the production environment file from $ENV_SOURCE"
+    cp "$ENV_SOURCE" .env
+    chmod 600 .env
+fi
+
+[[ -f .env ]] || fail "Create $ENV_SOURCE with the production environment values before the first deployment."
+[[ -d public/images ]] || fail "The tracked public/images directory is missing."
+
+APP_ENV_VALUE="$(sed -n 's/^APP_ENV=//p' .env | tail -1 | tr -d '\r\"')"
+APP_DEBUG_VALUE="$(sed -n 's/^APP_DEBUG=//p' .env | tail -1 | tr -d '\r\"')"
+APP_URL_VALUE="$(sed -n 's/^APP_URL=//p' .env | tail -1 | tr -d '\r\"')"
+SESSION_SECURE_VALUE="$(sed -n 's/^SESSION_SECURE_COOKIE=//p' .env | tail -1 | tr -d '\r\"')"
+
+[[ "$APP_ENV_VALUE" == "production" ]] || fail "APP_ENV must be production."
+[[ "$APP_DEBUG_VALUE" == "false" ]] || fail "APP_DEBUG must be false."
+[[ "$APP_URL_VALUE" == https://* ]] || fail "APP_URL must use HTTPS."
+[[ "$SESSION_SECURE_VALUE" == "true" ]] || fail "SESSION_SECURE_COOKIE must be true."
+
+if grep -Eq '^[A-Z_]+="?([^"]*\.example|CHANGE_ME[^"]*|CPANEL_DATABASE_NAME|CPANEL_DATABASE_USER|set-your-mailbox-password)"?[[:space:]]*$' .env; then
+    fail "Replace the sample domain and credential placeholders in .env."
+fi
+
+if [[ "$SEED_INITIAL_CATALOG" == "1" ]]; then
+    grep -Eq '^ADMIN_EMAIL=.+$' .env || fail "Set ADMIN_EMAIL before seeding a new installation."
+    grep -Eq '^ADMIN_PASSWORD=.+$' .env || fail "Set ADMIN_PASSWORD before seeding a new installation."
+fi
+
+PHP_VERSION="$($PHP_BIN -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
+if ! "$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.4.1", ">=") ? 0 : 1);'; then
+    fail "PHP 8.4.1+ is required; the selected CLI is PHP $PHP_VERSION."
+fi
+
+for extension in pdo_mysql mbstring openssl fileinfo dom curl iconv gd; do
+    "$PHP_BIN" -r "exit(extension_loaded('$extension') ? 0 : 1);" || fail "Required PHP extension is missing: $extension"
+done
+
+log "Installing production PHP dependencies with PHP $PHP_VERSION"
+"$PHP_BIN" "$COMPOSER_BIN" install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts
+"$PHP_BIN" "$COMPOSER_BIN" check-platform-reqs --no-dev
+
+[[ -f public/build/manifest.json ]] || fail "Compiled frontend assets are missing. Run npm ci && npm run build before packaging the release."
+
+APP_KEY_VALUE="$(sed -n 's/^APP_KEY=//p' .env | tail -1 | tr -d '\r\"')"
+if [[ -z "$APP_KEY_VALUE" ]]; then
+    log "Generating the application key for this first deployment"
+    "$PHP_BIN" artisan key:generate --force
+fi
+
+mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 chmod -R ug+rwX storage bootstrap/cache
 
-if [[ -f vendor/autoload.php ]]; then
-    "${PHP_BIN}" artisan down --retry=30 --refresh=15 || true
-fi
-
-finish_deployment() {
-    if [[ -f "${PROJECT_ROOT}/vendor/autoload.php" ]]; then
-        "${PHP_BIN}" "${PROJECT_ROOT}/artisan" up >/dev/null 2>&1 || true
+MAINTENANCE_STARTED=0
+finish() {
+    if [[ "$MAINTENANCE_STARTED" == "1" ]]; then
+        printf '[Coast Rider deploy] The site remains in maintenance mode. Resolve the failure before running artisan up.\n' >&2
     fi
 }
-trap finish_deployment EXIT
+trap finish EXIT
 
-"${PHP_BIN}" "${COMPOSER_BIN}" install \
-    --no-dev \
-    --no-interaction \
-    --prefer-dist \
-    --optimize-autoloader
+log "Enabling maintenance mode"
+"$PHP_BIN" artisan down --retry=60
+MAINTENANCE_STARTED=1
 
-"${PHP_BIN}" artisan migrate --force
-"${PHP_BIN}" artisan optimize:clear
-"${PHP_BIN}" artisan optimize
+log "Clearing stale caches"
+"$PHP_BIN" artisan config:clear
+"$PHP_BIN" artisan route:clear
+"$PHP_BIN" artisan event:clear
+"$PHP_BIN" artisan view:clear
 
-rsync -a \
-    --exclude='index.php' \
-    --exclude='storage' \
-    "${PROJECT_ROOT}/public/" "${PUBLIC_ROOT}/"
+log "Running database migrations"
+"$PHP_BIN" artisan migrate --force
 
-sed "s|__APP_ROOT__|${PROJECT_ROOT}|g" \
-    "${PROJECT_ROOT}/deploy/public-index.php" > "${PUBLIC_ROOT}/index.php.tmp"
-chmod 644 "${PUBLIC_ROOT}/index.php.tmp"
-mv -f "${PUBLIC_ROOT}/index.php.tmp" "${PUBLIC_ROOT}/index.php"
-
-if [[ -L "${PUBLIC_ROOT}/storage" ]]; then
-    rm "${PUBLIC_ROOT}/storage"
+if [[ "$SEED_INITIAL_CATALOG" == "1" ]]; then
+    log "Seeding the initial catalog and owner account"
+    "$PHP_BIN" artisan db:seed --force
 fi
 
-mkdir -p "${PUBLIC_ROOT}/storage"
-rsync -a "${PROJECT_ROOT}/storage/app/public/" "${PUBLIC_ROOT}/storage/"
-find "${PUBLIC_ROOT}/storage" -type d -exec chmod 755 {} +
-find "${PUBLIC_ROOT}/storage" -type f -exec chmod 644 {} +
-chmod 644 "${PUBLIC_ROOT}/.htaccess" "${PUBLIC_ROOT}/index.php"
+log "Creating the public storage link"
+"$PHP_BIN" artisan storage:link --relative || "$PHP_BIN" artisan storage:link
 
-"${PHP_BIN}" artisan up
+log "Caching production configuration and routes"
+"$PHP_BIN" artisan optimize
+
+log "Restarting queue workers"
+"$PHP_BIN" artisan queue:restart
+
+"$PHP_BIN" artisan up
+MAINTENANCE_STARTED=0
 trap - EXIT
 
-echo "Coast Rider deployed successfully to ${PUBLIC_ROOT}."
+log "Deployment completed successfully"

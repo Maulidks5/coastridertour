@@ -31,7 +31,7 @@ export default function About({ content, values }: Props) {
       <main>
         <section className="relative overflow-hidden bg-[var(--ocean)] text-white">
           <img src={content.image} alt="Local Zanzibar tour experience" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#052f53]/95 via-[#052f53]/78 to-[#052f53]/35" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[var(--ocean)]/95 via-[var(--ocean)]/78 to-[var(--ocean)]/35" />
           <div className="relative mx-auto grid min-h-[32rem] max-w-7xl items-center gap-10 px-4 py-14 sm:min-h-[38rem] sm:px-6 md:py-20 lg:grid-cols-[1fr_25rem] lg:px-8">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--gold)]">{content.eyebrow}</p>
@@ -48,7 +48,7 @@ export default function About({ content, values }: Props) {
 
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2 lg:px-8">
           <div className="relative overflow-hidden rounded-3xl shadow-[var(--shadow-soft)]">
-            <img src={content.image} alt="A Coast Rider Tour experience in Zanzibar" className="aspect-[4/3] h-full w-full object-cover" />
+            <img src={content.image} alt="A Coast Rider Tour Company Limited experience in Zanzibar" className="aspect-[4/3] h-full w-full object-cover" />
             <div className="absolute bottom-4 left-4 right-4 flex items-center gap-3 rounded-2xl bg-white/95 p-4 shadow-lg backdrop-blur">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--turquoise)]/15 text-[var(--ocean)]"><MapPin className="h-5 w-5" /></span>
               <div><p className="text-xs text-muted-foreground">Based in</p><p className="font-bold">{site.location}</p></div>
@@ -60,7 +60,7 @@ export default function About({ content, values }: Props) {
             <p className="mt-6 whitespace-pre-line text-base leading-8 text-muted-foreground">{content.story}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/tours" className="inline-flex items-center gap-2 rounded-full bg-[var(--ocean)] px-6 py-3 font-bold text-white">Explore tours <ArrowRight className="h-4 w-4" /></Link>
-              <a href={getWhatsAppLink("Hello Coast Rider Tour, I would like help planning my trip.", site)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full border border-[var(--ocean)] px-6 py-3 font-bold text-[var(--ocean)]">Talk to our team</a>
+              <a href={getWhatsAppLink("Hello Coast Rider Tour Company Limited, I would like help planning a Zanzibar tour.", site)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full border border-[var(--ocean)] px-6 py-3 font-bold text-[var(--ocean)]">Talk to our team</a>
             </div>
           </div>
         </section>
@@ -85,30 +85,7 @@ export default function About({ content, values }: Props) {
             </div>
           </div>
         </section>}
-        <section className="border-t border-border bg-white">
-          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-[.8fr_1.2fr] lg:px-8">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--turquoise)]">Before you confirm</p>
-              <h2 className="mt-3 font-display text-3xl font-bold md:text-4xl">The important details stay clear</h2>
-              <p className="mt-4 text-sm leading-7 text-muted-foreground">Every trip is different. We confirm the practical details with you before treating a request as a booking.</p>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[
-                ["Final price", "Your confirmed amount and whether it is per person or per vehicle."],
-                ["What is included", "Transport, guide, entrance fees, meals and other applicable items."],
-                ["Pickup plan", "The agreed hotel or meeting point, date and pickup time."],
-                ["Changes & cancellation", "The relevant terms before payment and confirmation."],
-              ].map(([title, description]) => (
-                <article key={title} className="rounded-2xl border border-border p-5">
-                  <Check className="h-5 w-5 text-[var(--turquoise)]" />
-                  <h3 className="mt-3 font-bold">{title}</h3>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-        <section className="bg-[var(--ocean)] text-white"><div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 md:py-20"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Plan with a local team</p><h2 className="mt-3 font-display text-3xl font-bold md:text-5xl">Ready to start planning?</h2><p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/70">Explore our experiences or tell us what kind of trip you have in mind.</p><div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row"><Link href="/tours" className="rounded-full bg-[var(--gold)] px-6 py-3 font-bold text-foreground">Explore tours</Link><a href={getWhatsAppLink("Hello Coast Rider Tour, I would like help planning my trip.", site)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 font-bold"><MessageCircle className="h-4 w-4"/> Talk to our team</a></div></div></section>
+        <section className="bg-[var(--ocean)] text-white"><div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 md:py-20"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Plan with a local team</p><h2 className="mt-3 font-display text-3xl font-bold md:text-5xl">Ready to start planning?</h2><p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/70">Explore our experiences or tell us what kind of trip you have in mind.</p><div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row"><Link href="/tours" className="rounded-full bg-[var(--gold)] px-6 py-3 font-bold text-white">Explore tours</Link><a href={getWhatsAppLink("Hello Coast Rider Tour Company Limited, I would like help planning a Zanzibar tour.", site)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 font-bold"><MessageCircle className="h-4 w-4"/> Talk to our team</a></div></div></section>
       </main>
       <Footer />
       <WhatsAppFloatingButton />

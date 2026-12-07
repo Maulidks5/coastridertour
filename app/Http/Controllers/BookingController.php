@@ -3,15 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreBookingRequest;
-use App\Mail\NewWebsiteSubmission;
 use App\Models\Booking;
 use App\Models\Tour;
+use App\Mail\NewWebsiteSubmission;
 use App\Support\SendsSubmissionEmail;
-use App\Support\TourPricing;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,21 +17,15 @@ use Inertia\Response;
 class BookingController extends Controller
 {
     use SendsSubmissionEmail;
-
-    public function create(Request $request, Tour $tour): Response
+    public function create(Tour $tour): Response|RedirectResponse
     {
-        abort_unless($tour->is_published, 404);
-        $infants = min(20, max(0, $request->integer('infants')));
-        $children = min(20 - $infants, max(0, $request->integer('children')));
+        abort_unless($tour->is_published && ! in_array($tour->experience_type, ['safari', 'kilimanjaro'], true), 404);
+
+        if ((float) $tour->price <= 0) {
+            return redirect()->route('contact', ['tour' => $tour->slug]);
+        }
 
         return Inertia::render('Bookings/Create', [
-            'selection' => [
-                'fromCalculator' => $request->hasAny(['type', 'adults', 'children', 'infants']),
-                'bookingType' => in_array($request->string('type')->toString(), ['shared', 'private'], true) ? $request->string('type')->toString() : null,
-                'adults' => min(30, max(1, $request->integer('adults', 2))),
-                'children' => $children,
-                'infants' => $infants,
-            ],
             'tour' => [
                 'id' => $tour->id,
                 'slug' => $tour->slug,
@@ -41,11 +33,11 @@ class BookingController extends Controller
                 'description' => $tour->excerpt,
                 'duration' => $tour->duration,
                 'location' => $tour->location,
-                'experienceType' => $tour->experience_type,
                 'price' => (float) $tour->price,
                 'currency' => $tour->currency,
-                'pricing' => TourPricing::payload($tour),
-                'image' => $tour->cover_image_path ?: '/images/coast-rider-placeholder.jpg',
+                'pricing' => $this->pricing($tour),
+                'pickupDetails' => $tour->pickup_details,
+                'image' => $tour->cover_image_path ?: '/images/experiences/hero-zanzibar.webp',
             ],
         ]);
     }
@@ -53,17 +45,19 @@ class BookingController extends Controller
     public function store(StoreBookingRequest $request): RedirectResponse
     {
         $data = collect($request->validated())->except(['consent', 'website'])->all();
-        $tour = Tour::query()->published()->findOrFail($data['tour_id']);
+        $tour = Tour::query()->published()->whereNotIn('experience_type', ['safari', 'kilimanjaro'])->findOrFail($data['tour_id']);
+
+        abort_if((float) $tour->price <= 0, 422, 'Please contact us for a quote for this tour.');
 
         $available = $data['booking_type'] === 'shared' ? $tour->shared_available : $tour->private_available;
         if (! $available) {
             throw ValidationException::withMessages(['booking_type' => 'This tour style is not currently available.']);
         }
 
-        $usesTailoredQuote = in_array($tour->experience_type, ['safari', 'kilimanjaro'], true);
-        $estimate = $usesTailoredQuote
-            ? null
-            : TourPricing::estimate($tour, $data['booking_type'], (int) $data['adults'], $data['children_ages'] ?? []);
+        $estimate = $this->estimate($tour, $data);
+        if ($estimate === null && ($tour->per_adult_rates || $tour->fixedGroupGuestLimit())) {
+            throw ValidationException::withMessages(['adults' => 'Please contact us for a quote for this group size.']);
+        }
         $booking = $tour->bookings()->create([
             ...$data,
             'estimated_price' => $estimate,
@@ -80,7 +74,7 @@ class BookingController extends Controller
             reference: $booking->reference,
             details: [
                 'Tour' => $tour->title,
-                'Booking style' => $tour->booking_style_label ?: str($booking->booking_type)->title()->toString(),
+                'Booking style' => str($booking->booking_type)->title()->toString(),
                 'Customer' => $booking->full_name,
                 'Email' => $booking->email,
                 'WhatsApp' => $booking->whatsapp,
@@ -101,7 +95,8 @@ class BookingController extends Controller
 
     public function success(Booking $booking): Response
     {
-        $booking->load('tour:id,title,slug,booking_style_label');
+        $booking->load('tour:id,title,slug');
+        $confirmed = $booking->hasConfirmedVoucher();
 
         return Inertia::render('Bookings/Success', [
             'booking' => [
@@ -113,53 +108,85 @@ class BookingController extends Controller
                 'children' => $booking->children,
                 'childrenAges' => $booking->children_ages ?? [],
                 'bookingType' => $booking->booking_type,
-                'bookingStyleLabel' => $booking->tour->booking_style_label,
                 'pickupZone' => $booking->pickup_zone,
                 'estimatedPrice' => $booking->estimated_price ? (float) $booking->estimated_price : null,
                 'estimatedCurrency' => $booking->estimated_currency,
                 'quotedPrice' => $booking->quoted_price ? (float) $booking->quoted_price : null,
                 'quotedCurrency' => $booking->quoted_currency,
+                'status' => $booking->status,
+                'voucherUrl' => $confirmed ? URL::temporarySignedRoute('bookings.voucher', now()->addMonths(6), ['booking' => $booking]) : null,
             ],
         ]);
     }
 
-    public function confirmation(Booking $booking): Response
+
+    private function pricing(Tour $tour): array
     {
-        abort_unless($booking->status === 'confirmed' && $booking->invoice_number, 404);
-        $booking->load('tour:id,title,slug,booking_style_label');
-
-        $total = (float) $booking->quoted_price;
-        $paid = (float) $booking->amount_paid;
-
-        return Inertia::render('Bookings/Confirmation', [
-            'booking' => [
-                'reference' => $booking->reference,
-                'invoiceNumber' => $booking->invoice_number,
-                'fullName' => $booking->full_name,
-                'email' => $booking->email,
-                'whatsapp' => $booking->whatsapp,
-                'tourTitle' => $booking->tour->title,
-                'tourSlug' => $booking->tour->slug,
-                'travelDate' => $booking->travel_date->format('F j, Y'),
-                'bookingType' => $booking->booking_type,
-                'bookingStyleLabel' => $booking->tour->booking_style_label,
-                'adults' => $booking->adults,
-                'children' => $booking->children,
-                'childrenAges' => $booking->children_ages ?? [],
-                'pickupZone' => $booking->pickup_zone,
-                'hotel' => $booking->hotel,
-                'specialRequests' => $booking->special_requests,
-                'currency' => $booking->quoted_currency,
-                'total' => $total,
-                'deposit' => $booking->deposit_amount !== null ? (float) $booking->deposit_amount : null,
-                'amountPaid' => $paid,
-                'balance' => max(0, $total - $paid),
-                'paymentStatus' => $booking->payment_status,
-                'confirmedAt' => $booking->confirmed_at?->format('F j, Y'),
+        return [
+            'sharedAvailable' => $tour->shared_available,
+            'sharedAdultPrice' => $tour->shared_adult_price !== null ? (float) $tour->shared_adult_price : ($tour->price > 0 ? (float) $tour->price : null),
+            'sharedGroupAdultPrice' => $tour->shared_group_adult_price !== null ? (float) $tour->shared_group_adult_price : null,
+            'sharedChildPrice' => $tour->shared_child_price !== null ? (float) $tour->shared_child_price : null,
+            'sharedInfantPrice' => $tour->shared_infant_price !== null ? (float) $tour->shared_infant_price : null,
+            'privateAvailable' => $tour->private_available,
+            'privateTiers' => [
+                ['min' => 1, 'max' => 2, 'price' => $tour->private_1_2_price !== null ? (float) $tour->private_1_2_price : null],
+                ['min' => 3, 'max' => 4, 'price' => $tour->private_3_4_price !== null ? (float) $tour->private_3_4_price : null],
+                ['min' => 5, 'max' => 6, 'price' => $tour->private_5_6_price !== null ? (float) $tour->private_5_6_price : null],
+                ['min' => 7, 'max' => 10, 'price' => $tour->private_7_10_price !== null ? (float) $tour->private_7_10_price : null],
             ],
-        ]);
+            'privateChildSupplement' => $tour->private_child_supplement !== null ? (float) $tour->private_child_supplement : null,
+            'largeGroupQuote' => $tour->large_group_quote,
+                'perAdultRates' => $tour->per_adult_rates,
+                'fixedGroupGuestLimit' => $tour->fixedGroupGuestLimit(),
+        ];
     }
 
+    private function estimate(Tour $tour, array $data): ?float
+    {
+        if ($rates = $tour->per_adult_rates) {
+            $adults = $data['adults'];
+            $ages = $data['children_ages'] ?? [];
+            if ($adults + count($ages) > $rates['maxGuests']) {
+                return null;
+            }
+
+            $infants = count(array_filter($ages, fn ($age) => (int) $age <= 2));
+
+            return $rates['adults'][min($adults, 4) - 1] * $adults
+                + $rates['child'] * (count($ages) - $infants)
+                + $rates['infant'] * $infants;
+        }
+
+        if ($data['booking_type'] === 'shared') {
+            $adultPrice = $tour->shared_adult_price ?? ($tour->price > 0 ? $tour->price : null);
+            if ($adultPrice === null) return null;
+            $ages = $data['children_ages'] ?? [];
+            $infants = count(array_filter($ages, fn ($age) => (int) $age <= 3));
+            $children = count($ages) - $infants;
+            $payingGuests = $data['adults'] + $children;
+            if ($payingGuests >= 6 && $tour->shared_group_adult_price !== null) {
+                $adultPrice = $tour->shared_group_adult_price;
+            }
+            if ($children > 0 && $tour->shared_child_price === null) return null;
+            if ($infants > 0 && $tour->shared_infant_price === null) return null;
+            return ((float) $adultPrice * $data['adults'])
+                + ((float) ($tour->shared_child_price ?? 0) * $children)
+                + ((float) ($tour->shared_infant_price ?? 0) * $infants);
+        }
+
+        $guests = $data['adults'] + $data['children'];
+        $base = match (true) {
+            $guests <= 2 => $tour->private_1_2_price,
+            $guests <= 4 => $tour->private_3_4_price,
+            $guests <= 6 => $tour->private_5_6_price,
+            $guests <= 10 => $tour->private_7_10_price,
+            default => null,
+        };
+        if ($base === null) return null;
+
+        return (float) $base + ((float) ($tour->private_child_supplement ?? 0) * $data['children']);
+    }
     private function newReference(): string
     {
         do {

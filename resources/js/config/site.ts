@@ -13,6 +13,7 @@ export type SiteConfig = {
   email: string;
   phone: string;
   location: string;
+  workingHours: string;
   social: {
     facebook: string;
     instagram: string;
@@ -24,21 +25,22 @@ export type SiteConfig = {
 
 export const SITE_CONFIG: SiteConfig = {
   name: "Coast Rider Tour Company Limited",
-  tagline: "Tours, Safaris & Reliable Transport",
-  footerDescription: "Your trusted local partner for Zanzibar tours, Tanzania safaris and reliable private transport.",
-  seoTitle: "Coast Rider Tour Company Limited — Zanzibar Tours & Tanzania Safaris",
-  seoDescription: "Explore Zanzibar, discover Tanzania safaris and book reliable private transport with Coast Rider Tour Company Limited.",
-  logoPath: "/brand/coast-rider-logo.png",
+  tagline: "Explore. Experience. Remember.",
+  footerDescription: "Simple, memorable Zanzibar tours planned by a local team.",
+  seoTitle: "Coast Rider Tour Company Limited — Zanzibar Tours",
+  seoDescription: "Explore Zanzibar with simple, memorable tours planned by a trusted local team.",
+  logoPath: "/brand/coast-rider-horizontal.png",
   ctaImagePath: "/images/experiences/cta-zanzibar.webp",
-  whatsappNumber: "255671921474",
-  whatsappMessage: "Hello Coast Rider Tour, I would like help planning my trip.",
-  email: "info@coastridertour.com",
-  phone: "+255 671 921 474",
+  whatsappNumber: "",
+  whatsappMessage: "Hello Coast Rider Tour Company Limited, I would like help planning a Zanzibar tour.",
+  email: "",
+  phone: "",
   location: "Zanzibar, Tanzania",
+  workingHours: "",
   social: {
-    facebook: "https://www.facebook.com/share/1EnsuYC6DD/",
-    instagram: "https://www.instagram.com/coastridertour/",
-    tiktok: "https://www.tiktok.com/@coastridertour",
+    facebook: "",
+    instagram: "",
+    tiktok: "",
     twitter: "#",
     youtube: "#",
   },
@@ -49,6 +51,7 @@ export function useSiteConfig(): SiteConfig {
 }
 
 export const getWhatsAppLink = (customMessage?: string, config: SiteConfig = SITE_CONFIG) => {
+  if (!config.whatsappNumber) return "/contact";
   const msg = encodeURIComponent(customMessage || config.whatsappMessage);
   return `https://wa.me/${config.whatsappNumber}?text=${msg}`;
 };

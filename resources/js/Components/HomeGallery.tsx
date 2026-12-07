@@ -1,44 +1,65 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Link } from "@inertiajs/react";
+import { ArrowRight, ChevronLeft, ChevronRight, Images, X } from "lucide-react";
 
-type GalleryImage = { path: string; alt: string; tour: { title: string; href: string } | null };
+type GalleryImage = { path: string; alt: string };
 
 export function HomeGallery({ images }: { images: GalleryImage[] }) {
-  const gallery = images.slice(0, 8);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const activeImage = activeIndex === null ? null : gallery[activeIndex];
-  const previous = () => setActiveIndex((current) => current === null ? null : (current - 1 + gallery.length) % gallery.length);
-  const next = () => setActiveIndex((current) => current === null ? null : (current + 1) % gallery.length);
+  const [active, setActive] = useState<number | null>(null);
+  const visible = images.slice(0, 5);
 
   useEffect(() => {
-    if (activeIndex === null) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setActiveIndex(null);
-      if (event.key === "ArrowLeft") previous();
-      if (event.key === "ArrowRight") next();
+    if (active === null) return;
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActive(null);
+      if (event.key === "ArrowLeft") setActive((current) => current === null ? null : (current - 1 + visible.length) % visible.length);
+      if (event.key === "ArrowRight") setActive((current) => current === null ? null : (current + 1) % visible.length);
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeIndex, gallery.length]);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", keydown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", keydown);
+    };
+  }, [active, visible.length]);
 
-  if (!gallery.length) return null;
+  if (!visible.length) return null;
 
   return <>
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-      {gallery.map((image, index) => <button key={`${image.path}-${index}`} type="button" onClick={() => setActiveIndex(index)} className={`group relative overflow-hidden rounded-2xl bg-muted text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--turquoise)]/35 ${index === 0 ? "col-span-2 row-span-2 aspect-square lg:aspect-auto" : "aspect-square"}`} aria-label={`Open ${image.alt}`}>
-        <img src={image.path} alt={image.alt} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-        <span className="absolute inset-x-0 bottom-0 translate-y-full bg-gradient-to-t from-[#071a2d]/90 to-transparent px-4 pb-4 pt-12 text-xs font-semibold text-white transition duration-300 group-hover:translate-y-0">View moment</span>
-      </button>)}
+    <div className={`grid gap-3 ${visible.length === 1 ? "grid-cols-1" : "grid-cols-2"} sm:grid-cols-4 sm:grid-rows-2`}>
+      {visible.map((image, index) => {
+        const featured = index === 0 && visible.length >= 3;
+        const fillsThreeImageLayout = visible.length === 3 && index > 0;
+        const fillsFourImageLayout = visible.length === 4 && index === 3;
+        return <button
+          key={`${image.path}-${index}`}
+          type="button"
+          onClick={() => setActive(index)}
+          aria-label={`Open photo ${index + 1}: ${image.alt}`}
+          className={`group relative overflow-hidden rounded-2xl bg-muted shadow-[var(--shadow-card)] ${
+            featured
+              ? "col-span-2 aspect-[16/10] sm:row-span-2 sm:aspect-auto"
+              : `${visible.length === 2 ? "aspect-[4/3] sm:col-span-2" : fillsFourImageLayout ? "col-span-2 aspect-[2/1] sm:col-span-2" : "aspect-square"} ${fillsThreeImageLayout ? "sm:col-span-2 sm:aspect-[2/1]" : ""}`
+          }`}
+        >
+          <img src={image.path} alt={image.alt} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+          <span className="absolute inset-0 bg-gradient-to-t from-[#10182d]/35 via-transparent to-transparent opacity-60 transition group-hover:opacity-100" />
+          <span className="absolute bottom-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[var(--ocean)] opacity-0 shadow-sm transition group-hover:opacity-100"><Images className="h-4 w-4" /></span>
+        </button>;
+      })}
+    </div>
+    <div className="mt-8 text-center">
+      <Link href="/tours" className="inline-flex items-center gap-2 rounded-full border border-[var(--ocean)] px-6 py-3 text-sm font-bold text-[var(--ocean)] transition hover:bg-[var(--ocean)] hover:text-white">
+        Explore our tours <ArrowRight className="h-4 w-4" />
+      </Link>
     </div>
 
-    {activeImage && activeIndex !== null && <div role="dialog" aria-modal="true" aria-label={activeImage.alt} className="fixed inset-0 z-[100] flex items-center justify-center bg-[#03101de8] p-4 sm:p-8" onClick={() => setActiveIndex(null)}>
-      <div className="relative flex h-full w-full max-w-6xl flex-col items-center justify-center" onClick={(event) => event.stopPropagation()}>
-        <button type="button" onClick={() => setActiveIndex(null)} aria-label="Close image" className="absolute right-0 top-0 z-10 grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"><X className="h-5 w-5" /></button>
-        <p className="absolute left-0 top-3 rounded-full bg-black/30 px-3 py-1 text-xs font-bold tracking-wide text-white">{activeIndex + 1} / {gallery.length}</p>
-        <img src={activeImage.path} alt={activeImage.alt} className="max-h-[76vh] w-auto max-w-full select-none rounded-xl object-contain shadow-2xl" onTouchStart={(event) => setTouchStart(event.touches[0]?.clientX ?? null)} onTouchEnd={(event) => { const end = event.changedTouches[0]?.clientX; if (touchStart !== null && end !== undefined && Math.abs(end - touchStart) > 45) end < touchStart ? next() : previous(); setTouchStart(null); }} />
-        <div className="mt-4 flex w-full max-w-3xl items-center justify-between gap-3"><button type="button" onClick={previous} aria-label="Previous image" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:bg-white/15"><ChevronLeft className="h-5 w-5" /></button><div className="min-w-0 text-center text-white"><p className="truncate text-sm font-semibold sm:text-base">{activeImage.alt}</p>{activeImage.tour && <a href={activeImage.tour.href} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--sun)] px-4 py-2 text-sm font-bold text-[#071a2d] transition hover:brightness-105">Explore {activeImage.tour.title}<ArrowUpRight className="h-4 w-4" /></a>}</div><button type="button" onClick={next} aria-label="Next image" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:bg-white/15"><ChevronRight className="h-5 w-5" /></button></div>
-      </div>
+    {active !== null && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#070d1c]/95 p-4" role="dialog" aria-modal="true" aria-label="Experience photo gallery">
+      <button type="button" onClick={() => setActive(null)} aria-label="Close gallery" className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"><X className="h-6 w-6" /></button>
+      {visible.length > 1 && <button type="button" onClick={() => setActive((active - 1 + visible.length) % visible.length)} aria-label="Previous photo" className="absolute left-3 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:left-6"><ChevronLeft className="h-7 w-7" /></button>}
+      <img src={visible[active].path} alt={visible[active].alt} className="max-h-[82vh] max-w-[88vw] rounded-xl object-contain" />
+      {visible.length > 1 && <button type="button" onClick={() => setActive((active + 1) % visible.length)} aria-label="Next photo" className="absolute right-3 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:right-6"><ChevronRight className="h-7 w-7" /></button>}
+      <p className="absolute bottom-5 text-sm font-medium text-white/75">{active + 1} / {visible.length}</p>
     </div>}
   </>;
 }

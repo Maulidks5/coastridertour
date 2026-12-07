@@ -4,6 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\TransportRequest;
+use App\Mail\TransportConfirmationMail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -98,6 +103,10 @@ class TransportRequestController extends Controller
                 'quoteValidHours' => $transportRequest->quote_valid_hours, 'quoteInclusions' => $transportRequest->quote_inclusions,
                 'quoteNotes' => $transportRequest->quote_notes, 'quotedAt' => $transportRequest->quoted_at?->format('F j, Y \a\t H:i'),
                 'createdAt' => $transportRequest->created_at->format('F j, Y \a\t H:i'),
+                'voucherUrl' => in_array($transportRequest->status, ['confirmed', 'completed'], true)
+                    && ($transportRequest->quote_amount ?? $transportRequest->estimated_price) !== null
+                        ? URL::temporarySignedRoute('transport.voucher', now()->addMonths(6), ['transportRequest' => $transportRequest])
+                        : null,
             ],
             'statuses' => ['new', 'quoted', 'accepted', 'confirmed', 'completed', 'cancelled'],
         ]);
@@ -115,12 +124,26 @@ class TransportRequestController extends Controller
             'quote_inclusions' => ['nullable', 'string', 'max:1000'],
             'quote_notes' => ['nullable', 'string', 'max:1000'],
         ]);
-        $isQuote = filled($validated['quote_amount'] ?? null);
-        if ($isQuote && $validated['status'] === 'new') $validated['status'] = 'quoted';
-        $transportRequest->update($validated + [
-            'quoted_at' => $isQuote ? now() : $transportRequest->quoted_at,
-            'read_at' => $validated['status'] !== 'new' ? ($transportRequest->read_at ?? now()) : null,
-        ]);
+        DB::transaction(function () use ($transportRequest, $validated): void {
+            $transportRequest = TransportRequest::query()->whereKey($transportRequest->id)->lockForUpdate()->firstOrFail();
+            $confirming = $validated['status'] === 'confirmed' && $transportRequest->status !== 'confirmed';
+            $isQuote = filled($validated['quote_amount'] ?? null);
+            if ($isQuote && $validated['status'] === 'new') $validated['status'] = 'quoted';
+            $transportRequest->fill($validated + [
+                'quoted_at' => $isQuote ? now() : $transportRequest->quoted_at,
+                'read_at' => $validated['status'] !== 'new' ? ($transportRequest->read_at ?? now()) : null,
+            ]);
+            if ($confirming && ($transportRequest->quote_amount ?? $transportRequest->estimated_price) === null) {
+                throw ValidationException::withMessages(['quote_amount' => 'Enter a final price before confirming this transfer.']);
+            }
+            $transportRequest->save();
+
+            if ($confirming && $transportRequest->email) {
+                $voucherUrl = URL::temporarySignedRoute('transport.voucher', now()->addMonths(6), ['transportRequest' => $transportRequest]);
+                Mail::to($transportRequest->email)->queue((new TransportConfirmationMail($transportRequest, $voucherUrl))->afterCommit());
+            }
+        });
+
         return back()->with('success', "Transport request {$transportRequest->reference} updated.");
     }
 

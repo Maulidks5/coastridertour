@@ -31,6 +31,7 @@ export default function Categories({ categories }: { categories: Category[] }) {
 }
 
 function CategoryEditor({ category, nextOrder = 0, onCancel }: { category?: Category; nextOrder?: number; onCancel?: () => void }) {
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const { data, setData, post, processing, errors } = useForm({
     name: category?.name ?? "",
     slug: category?.slug ?? "",
@@ -52,7 +53,7 @@ function CategoryEditor({ category, nextOrder = 0, onCancel }: { category?: Cate
   return (
     <form onSubmit={submit} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="relative aspect-[16/7] bg-slate-100">
-        {category?.imagePath ? <img src={category.imagePath} alt="" className="h-full w-full object-cover" /> : <ImageIcon className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 text-slate-300" />}
+        {imagePreview || category?.imagePath ? <img src={imagePreview ?? category?.imagePath ?? ""} alt={`${data.name || "Category"} preview`} className="h-full w-full object-cover" /> : <ImageIcon className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 text-slate-300" />}
         <span className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold shadow-sm">{category ? `${category.toursCount} tours` : "New category"}</span>
       </div>
       <div className="grid gap-4 p-5 sm:p-6">
@@ -63,7 +64,7 @@ function CategoryEditor({ category, nextOrder = 0, onCancel }: { category?: Cate
         <Field label="Description" error={errors.description}><textarea rows={3} value={data.description} onChange={(event) => setData("description", event.target.value)} className={input} /></Field>
         <div className="grid items-end gap-4 sm:grid-cols-[7rem_1fr]">
           <Field label="Display order" error={errors.sort_order}><input type="number" min={0} value={data.sort_order} onChange={(event) => setData("sort_order", Number(event.target.value))} className={input} /></Field>
-          <Field label={category ? "Replace category image" : "Category image"} error={errors.image}><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setData("image", event.target.files?.[0] ?? null)} className={input} /></Field>
+          <Field label={category ? "Replace category image" : "Category image"} error={errors.image}><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0] ?? null; setData("image", file); if (imagePreview) URL.revokeObjectURL(imagePreview); setImagePreview(file ? URL.createObjectURL(file) : null); }} className={input} /></Field>
         </div>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-slate-200 bg-slate-50 px-5 py-3 sm:px-6">

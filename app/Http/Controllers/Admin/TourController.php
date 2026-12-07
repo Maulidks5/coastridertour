@@ -6,14 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateTourRequest;
 use App\Models\Tour;
 use App\Models\TourCategory;
-use App\Support\TourPricing;
 use App\Support\WebImageStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class TourController extends Controller
 {
@@ -37,9 +38,11 @@ class TourController extends Controller
                     'title' => $tour->title,
                     'category' => $tour->category->name,
                     'type' => $tour->experience_type,
+                    'image' => $tour->cover_image_path ?: '/images/experiences/hero-zanzibar.webp',
+                    'duration' => $tour->duration,
+                    'location' => $tour->location,
                     'price' => (float) $tour->price,
                     'currency' => $tour->currency,
-                    'pricing' => TourPricing::payload($tour),
                     'isPublished' => $tour->is_published,
                     'isPopular' => $tour->is_popular,
                 ]),
@@ -64,24 +67,16 @@ class TourController extends Controller
                 'price' => (float) $tour->price,
                 'shared_available' => $tour->shared_available,
                 'shared_adult_price' => $tour->shared_adult_price !== null ? (float) $tour->shared_adult_price : ($tour->price > 0 ? (float) $tour->price : null),
+                'shared_group_adult_price' => $tour->shared_group_adult_price !== null ? (float) $tour->shared_group_adult_price : null,
                 'shared_child_price' => $tour->shared_child_price !== null ? (float) $tour->shared_child_price : null,
                 'shared_infant_price' => $tour->shared_infant_price !== null ? (float) $tour->shared_infant_price : null,
                 'private_available' => $tour->private_available,
-                'private_pricing_model' => $tour->private_pricing_model ?: 'group_total',
-                'private_1_person_price' => $tour->private_1_person_price !== null ? (float) $tour->private_1_person_price : null,
-                'private_2_person_price' => $tour->private_2_person_price !== null ? (float) $tour->private_2_person_price : null,
-                'private_3_person_price' => $tour->private_3_person_price !== null ? (float) $tour->private_3_person_price : null,
-                'private_4_plus_person_price' => $tour->private_4_plus_person_price !== null ? (float) $tour->private_4_plus_person_price : null,
-                'private_child_price' => $tour->private_child_price !== null ? (float) $tour->private_child_price : null,
-                'private_infant_price' => $tour->private_infant_price !== null ? (float) $tour->private_infant_price : null,
-                'private_max_online_guests' => $tour->private_max_online_guests ?: 10,
                 'private_1_2_price' => $tour->private_1_2_price !== null ? (float) $tour->private_1_2_price : null,
                 'private_3_4_price' => $tour->private_3_4_price !== null ? (float) $tour->private_3_4_price : null,
                 'private_5_6_price' => $tour->private_5_6_price !== null ? (float) $tour->private_5_6_price : null,
                 'private_7_10_price' => $tour->private_7_10_price !== null ? (float) $tour->private_7_10_price : null,
                 'private_child_supplement' => $tour->private_child_supplement !== null ? (float) $tour->private_child_supplement : null,
                 'large_group_quote' => $tour->large_group_quote,
-                'pricing_note' => $tour->pricing_note,
                 'currency' => $tour->currency,
                 'minimum_age' => $tour->minimum_age,
                 'difficulty' => $tour->difficulty,
@@ -112,7 +107,7 @@ class TourController extends Controller
                 ]),
             ],
             'categories' => TourCategory::query()
-                ->where('is_active', true)
+                ->where(fn ($query) => $query->where('is_active', true)->orWhereKey($tour->tour_category_id))
                 ->orderBy('sort_order')
                 ->get(['id', 'name']),
         ]);
@@ -141,14 +136,31 @@ class TourController extends Controller
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_popular'] = $request->boolean('is_popular');
         $data['is_published'] = $request->boolean('is_published');
+        $data['minimum_age'] ??= 0;
+        $data['difficulty'] ??= 'Easy';
         $data = $this->normalisePricing($request, $data);
         $data['sort_order'] = ((int) Tour::query()->max('sort_order')) + 1;
+        $data['cover_image_path'] = $data['experience_type'] === 'safari'
+            ? '/images/experiences/assad-hero-safari.webp'
+            : '/images/experiences/hero-zanzibar.webp';
 
-        $tour = Tour::query()->create($data);
+        $path = null;
+        try {
+            $tour = DB::transaction(function () use ($request, $images, $data, &$path): Tour {
+                $tour = Tour::query()->create($data);
 
-        if ($request->hasFile('cover_image')) {
-            $path = $images->store($request->file('cover_image'), "tours/{$tour->id}");
-            $tour->update(['cover_image_path' => '/storage/'.$path]);
+                if ($request->hasFile('cover_image')) {
+                    $path = $images->store($request->file('cover_image'), "tours/{$tour->id}");
+                    $tour->update(['cover_image_path' => '/storage/'.$path]);
+                }
+
+                return $tour;
+            });
+        } catch (Throwable $error) {
+            if ($path) {
+                Storage::disk('public')->delete($path);
+            }
+            throw $error;
         }
 
         return to_route('admin.tours.edit', $tour)->with('success', 'Tour created. You can now add highlights, itinerary and gallery images.');
@@ -160,20 +172,34 @@ class TourController extends Controller
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_popular'] = $request->boolean('is_popular');
         $data['is_published'] = $request->boolean('is_published');
+        $data['minimum_age'] ??= 0;
+        $data['difficulty'] ??= 'Easy';
         $data = $this->normalisePricing($request, $data);
 
-        if ($request->hasFile('cover_image')) {
-            if (Str::startsWith((string) $tour->cover_image_path, '/storage/')) {
-                Storage::disk('public')->delete(Str::after($tour->cover_image_path, '/storage/'));
-            }
+        $path = $request->hasFile('cover_image')
+            ? $images->store($request->file('cover_image'), "tours/{$tour->id}")
+            : null;
 
-            $path = $images->store($request->file('cover_image'), "tours/{$tour->id}");
-            $data['cover_image_path'] = '/storage/'.$path;
+        try {
+            [$updatedTour, $oldPath] = DB::transaction(function () use ($tour, $data, $path): array {
+                $current = Tour::query()->lockForUpdate()->findOrFail($tour->id);
+                $oldPath = $current->cover_image_path;
+                $current->update($path ? $data + ['cover_image_path' => '/storage/'.$path] : $data);
+
+                return [$current, $path ? $oldPath : null];
+            }, 3);
+        } catch (Throwable $error) {
+            if ($path) {
+                Storage::disk('public')->delete($path);
+            }
+            throw $error;
         }
 
-        $tour->update($data);
+        if ($oldPath && Str::startsWith($oldPath, "/storage/tours/{$tour->id}/")) {
+            Storage::disk('public')->delete(Str::after($oldPath, '/storage/'));
+        }
 
-        return to_route('admin.tours.edit', $tour)->with('success', 'Tour updated successfully.');
+        return to_route('admin.tours.edit', $updatedTour)->with('success', 'Tour updated successfully.');
     }
     private function normalisePricing(Request $request, array $data): array
     {
@@ -185,12 +211,9 @@ class TourController extends Controller
         $data['private_available'] = $request->boolean('private_available');
         $data['large_group_quote'] = $request->boolean('large_group_quote');
 
-        $prices = $data['shared_available'] ? [$data['shared_adult_price'] ?? null] : [];
-        if ($data['private_available'] && ($data['private_pricing_model'] ?? 'group_total') !== 'quote_only') {
-            $prices = [...$prices, ...(($data['private_pricing_model'] ?? 'group_total') === 'per_person_tiered'
-                ? [$data['private_1_person_price'] ?? null, $data['private_2_person_price'] ?? null, $data['private_3_person_price'] ?? null, $data['private_4_plus_person_price'] ?? null]
-                : [$data['private_1_2_price'] ?? null, $data['private_3_4_price'] ?? null, $data['private_5_6_price'] ?? null, $data['private_7_10_price'] ?? null])];
-        }
+        $prices = $data['shared_available']
+            ? [$data['shared_adult_price'] ?? null]
+            : [$data['private_1_2_price'] ?? null, $data['private_3_4_price'] ?? null, $data['private_5_6_price'] ?? null, $data['private_7_10_price'] ?? null];
         $prices = array_values(array_filter($prices, fn ($price) => $price !== null && $price !== ''));
         $data['price'] = $prices ? min(array_map('floatval', $prices)) : 0;
 

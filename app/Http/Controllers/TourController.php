@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\SiteSetting;
 use App\Models\Tour;
 use App\Models\TourCategory;
-use App\Support\TourPricing;
+use App\Models\SiteSetting;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,51 +21,38 @@ class TourController extends Controller
         return $this->catalogue($request, true);
     }
 
-    private function catalogue(Request $request, bool $safaris): Response
+    public function kilimanjaro(Request $request): Response
+    {
+        return $this->catalogue($request, false, true);
+    }
+
+    private function catalogue(Request $request, bool $safaris, bool $kilimanjaro = false): Response
     {
         $settings = SiteSetting::publicValues();
-        $category = $safaris ? '' : $request->string('category')->trim()->toString();
+        $category = ($safaris || $kilimanjaro) ? '' : $request->string('category')->trim()->toString();
         $search = mb_substr($request->string('q')->trim()->toString(), 0, 100);
-        $searchTerms = array_slice(array_values(array_filter(
-            preg_split('/\s+/u', $search) ?: [],
-            fn (string $term): bool => $term !== '',
-        )), 0, 8);
         $type = $safaris ? 'safari' : $request->string('type')->toString();
-        $type = in_array($type, ['zanzibar_tour', 'water_sport'], true) ? $type : '';
-        $duration = $request->string('duration')->toString();
-        $duration = in_array($duration, ['half_day', 'full_day', 'multi_day'], true) ? $duration : '';
+        $type = ! $kilimanjaro && in_array($type, ['zanzibar_tour', 'water_sport'], true) ? $type : '';
         $sort = $request->string('sort')->toString();
         $sort = in_array($sort, ['recommended', 'price_low', 'price_high', 'name'], true) ? $sort : 'recommended';
 
         $query = Tour::query()
             ->published()
             ->when($safaris, fn ($builder) => $builder->where('experience_type', 'safari'))
-            ->unless($safaris, fn ($builder) => $builder->where('experience_type', '!=', 'safari'))
+            ->when($kilimanjaro, fn ($builder) => $builder->where('experience_type', 'kilimanjaro'))
+            ->unless($safaris || $kilimanjaro, fn ($builder) => $builder->whereNotIn('experience_type', ['safari', 'kilimanjaro']))
             ->with('category:id,name,slug')
             ->when($category, fn ($builder) => $builder->whereHas(
                 'category',
                 fn ($categoryQuery) => $categoryQuery->where('slug', $category),
             ))
-            ->when($searchTerms, function ($builder) use ($searchTerms): void {
-                foreach ($searchTerms as $term) {
-                    $builder->where(function ($searchQuery) use ($term): void {
-                        $searchQuery
-                            ->where('title', 'like', "%{$term}%")
-                            ->orWhere('excerpt', 'like', "%{$term}%")
-                            ->orWhere('location', 'like', "%{$term}%");
-                    });
-                }
-            })
-            ->when($type && ! $safaris, fn ($builder) => $builder->where('experience_type', $type))
-            ->when($duration === 'half_day', fn ($builder) => $builder->where(function ($durationQuery): void {
-                $durationQuery->where('duration', 'like', '%Half Day%')->orWhere('duration', 'like', '%Hour%');
+            ->when($search, fn ($builder) => $builder->where(function ($searchQuery) use ($search): void {
+                $searchQuery
+                    ->where('title', 'like', "%{$search}%")
+                    ->orWhere('excerpt', 'like', "%{$search}%")
+                    ->orWhere('location', 'like', "%{$search}%");
             }))
-            ->when($duration === 'full_day', fn ($builder) => $builder->where(function ($durationQuery): void {
-                $durationQuery->where('duration', 'like', '%Full Day%')->orWhere('duration', 'like', '%1 Day%');
-            }))
-            ->when($duration === 'multi_day', fn ($builder) => $builder->where(function ($durationQuery): void {
-                $durationQuery->where('duration', 'like', '%Days%')->orWhere('duration', 'like', '%Multi-day%')->orWhere('duration', 'like', '%Night%');
-            }));
+            ->when($type && ! $safaris, fn ($builder) => $builder->where('experience_type', $type));
 
         match ($sort) {
             'price_low' => $query->orderByRaw('price = 0')->orderBy('price')->orderBy('sort_order'),
@@ -75,32 +61,30 @@ class TourController extends Controller
             default => $query->orderByDesc('is_popular')->orderBy('sort_order'),
         };
 
-        $tours = $query->paginate(12)->withQueryString()->through(fn (Tour $tour): array => $this->tourCard($tour));
+        $tours = $query->paginate(9)->withQueryString()->through(fn (Tour $tour): array => $this->tourCard($tour));
 
         return Inertia::render('Tours/Index', [
             'tours' => $tours,
-            'categories' => $safaris ? [] : TourCategory::query()
+            'categories' => ($safaris || $kilimanjaro) ? [] : TourCategory::query()
                 ->where('is_active', true)
                 ->where('slug', '!=', 'tanzania-safaris')
-                ->whereHas('tours', fn ($builder) => $builder->published()->where('experience_type', '!=', 'safari'))
-                ->withCount(['tours' => fn ($builder) => $builder->published()->where('experience_type', '!=', 'safari')])
+                ->whereHas('tours', fn ($builder) => $builder->published()->whereNotIn('experience_type', ['safari', 'kilimanjaro']))
                 ->orderBy('sort_order')
-                ->get(['id', 'name', 'slug'])
-                ->map(fn (TourCategory $item): array => ['name' => $item->name, 'slug' => $item->slug, 'count' => $item->tours_count]),
+                ->get(['name', 'slug']),
             'filters' => [
                 'q' => $search,
                 'category' => $category ?: null,
                 'type' => $type ?: null,
-                'duration' => $duration ?: null,
                 'sort' => $sort,
             ],
             'isSafari' => $safaris,
-            'basePath' => $safaris ? '/safaris' : '/tours',
-            'eyebrow' => $safaris ? ($settings['safaris_eyebrow'] ?? 'Mainland Tanzania') : ($settings['tours_eyebrow'] ?? 'Explore Zanzibar'),
-            'pageTitle' => $safaris ? ($settings['safaris_title'] ?? 'Safari journeys planned around you') : ($settings['tours_title'] ?? 'Tours designed around unforgettable moments'),
-            'pageDescription' => $safaris
+            'isKilimanjaro' => $kilimanjaro,
+            'basePath' => $kilimanjaro ? '/kilimanjaro' : ($safaris ? '/safaris' : '/tours'),
+            'eyebrow' => $kilimanjaro ? 'Mount Kilimanjaro' : ($safaris ? ($settings['safaris_eyebrow'] ?? 'Mainland Tanzania') : ($settings['tours_eyebrow'] ?? 'Explore Zanzibar')),
+            'pageTitle' => $kilimanjaro ? 'Kilimanjaro Treks' : ($safaris ? ($settings['safaris_title'] ?? 'Safari journeys planned around you') : ($settings['tours_title'] ?? 'Tours designed around unforgettable moments')),
+            'pageDescription' => $kilimanjaro ? 'Explore guided hikes and treks on Mount Kilimanjaro.' : ($safaris
                 ? ($settings['safaris_description'] ?? 'Tell us your dates, preferred parks and travel style. Our team will help shape the right mainland safari package.')
-                : ($settings['tours_description'] ?? 'Choose an island, cultural, nature or water experience and book directly with our local team.'),
+                : ($settings['tours_description'] ?? 'Choose an island, cultural, nature or water experience and book directly with our local team.')),
         ]);
     }
 
@@ -120,12 +104,35 @@ class TourController extends Controller
 
     public function show(Tour $tour): Response
     {
-        abort_unless($tour->is_published, 404);
+        abort_unless($tour->is_published && ! in_array($tour->experience_type, ['safari', 'kilimanjaro'], true), 404);
+
+        return $this->detail($tour);
+    }
+
+    public function showSafari(Tour $tour): Response
+    {
+        abort_unless($tour->is_published && $tour->experience_type === 'safari', 404);
+
+        return $this->detail($tour);
+    }
+
+    public function showKilimanjaro(Tour $tour): Response
+    {
+        abort_unless($tour->is_published && $tour->experience_type === 'kilimanjaro', 404);
+
+        return $this->detail($tour);
+    }
+
+    private function detail(Tour $tour): Response
+    {
 
         $tour->load(['category:id,name,slug', 'highlights', 'inclusions', 'itineraryItems', 'images', 'faqs']);
 
         $related = Tour::query()
             ->published()
+            ->when(in_array($tour->experience_type, ['safari', 'kilimanjaro'], true),
+                    fn ($query) => $query->where('experience_type', $tour->experience_type),
+                    fn ($query) => $query->whereNotIn('experience_type', ['safari', 'kilimanjaro']))
             ->whereKeyNot($tour->id)
             ->where('tour_category_id', $tour->tour_category_id)
             ->with('category:id,name,slug')
@@ -137,6 +144,9 @@ class TourController extends Controller
             $related = $related->concat(
                 Tour::query()
                     ->published()
+                    ->when(in_array($tour->experience_type, ['safari', 'kilimanjaro'], true),
+                    fn ($query) => $query->where('experience_type', $tour->experience_type),
+                    fn ($query) => $query->whereNotIn('experience_type', ['safari', 'kilimanjaro']))
                     ->whereKeyNot($tour->id)
                     ->whereNotIn('id', $related->modelKeys())
                     ->with('category:id,name,slug')
@@ -186,12 +196,29 @@ class TourController extends Controller
             'reviewsCount' => $tour->reviews_count,
             'price' => (float) $tour->price,
             'currency' => $tour->currency,
-            'image' => $tour->cover_image_path ?: '/images/coast-rider-placeholder.jpg',
+            'image' => $tour->cover_image_path ?: '/images/experiences/hero-zanzibar.webp',
             'category' => $tour->category?->name,
             'experienceType' => $tour->experience_type,
             'minimumAge' => $tour->minimum_age,
             'difficulty' => $tour->difficulty,
-            'pricing' => TourPricing::payload($tour),
+            'pricing' => [
+                'sharedAvailable' => $tour->shared_available,
+                'sharedAdultPrice' => $tour->shared_adult_price !== null ? (float) $tour->shared_adult_price : ($tour->price > 0 ? (float) $tour->price : null),
+                'sharedGroupAdultPrice' => $tour->shared_group_adult_price !== null ? (float) $tour->shared_group_adult_price : null,
+                'sharedChildPrice' => $tour->shared_child_price !== null ? (float) $tour->shared_child_price : null,
+                'sharedInfantPrice' => $tour->shared_infant_price !== null ? (float) $tour->shared_infant_price : null,
+                'privateAvailable' => $tour->private_available,
+                'privateTiers' => [
+                    ['min' => 1, 'max' => 2, 'price' => $tour->private_1_2_price !== null ? (float) $tour->private_1_2_price : null],
+                    ['min' => 3, 'max' => 4, 'price' => $tour->private_3_4_price !== null ? (float) $tour->private_3_4_price : null],
+                    ['min' => 5, 'max' => 6, 'price' => $tour->private_5_6_price !== null ? (float) $tour->private_5_6_price : null],
+                    ['min' => 7, 'max' => 10, 'price' => $tour->private_7_10_price !== null ? (float) $tour->private_7_10_price : null],
+                ],
+                'privateChildSupplement' => $tour->private_child_supplement !== null ? (float) $tour->private_child_supplement : null,
+                'largeGroupQuote' => $tour->large_group_quote,
+                'perAdultRates' => $tour->per_adult_rates,
+                'fixedGroupGuestLimit' => $tour->fixedGroupGuestLimit(),
+            ],
         ];
     }
 }

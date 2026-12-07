@@ -1,152 +1,89 @@
-# Coast Rider Tour — deployment ya cPanel
+# Coast Rider Tour Company Limited on cPanel
 
-Mpangilio huu umeandaliwa kwa akaunti ya cPanel yenye:
+## Before the first deployment
 
-- Home directory: `/home2/coastridertour`
-- Primary domain: `coastridertour.com`
-- Public directory: `/home2/coastridertour/public_html`
-- Database: `coastridertour_db`
-- Database user: `coastridertour_user`
+- Confirm the website hostname and enable SSL in cPanel. Set the site's document root to the project's `public` directory. If cPanel locks the main domain to `public_html`, ask the hosting provider to point it to `public`.
+- Select PHP 8.4.1 or later for both the website and CLI. Enable `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `dom`, `curl`, `iconv`, `gd` and `zip`. Composer checks the remaining requirements from the lock file.
+- Confirm the production database name and user in cPanel. Back up the live database and uploads before deployment. Restore any imported database into a separate staging database first and verify its migration history, catalog, uploads and administrator accounts before cutover.
 
-Laravel yote inabaki nje ya `public_html`. Ni public assets pekee zinazowekwa humo. Hii inalinda `.env`, source code, database migrations na Composer packages dhidi ya kupatikana kupitia browser.
+## First deployment
 
-## 1. Kabla ya push ya kwanza
+1. Clone the Coast Rider GitHub repository from cPanel Terminal, outside the public web root. The Git repository includes the compiled `public/build` assets. If GitHub requires authentication, configure repository access in cPanel before cloning.
 
-Kwenye computer ya development:
+   ```bash
+   mkdir -p ~/repositories
+   cd ~/repositories
+   git clone --branch main https://github.com/Maulidks5/coastridertour.git coast-rider
+   ```
 
-```bash
-npm ci
-npm run build
-git init
-git branch -M main
-git add .
-git commit -m "Prepare Coast Rider for production"
-git remote add origin GITHUB_REPOSITORY_URL
-git push -u origin main
-```
+   The release archive is an alternative for hosting accounts without Git access.
+2. Create the private environment file and set its permissions.
 
-Tumia private GitHub repository. `.env` haitakiwi kuingizwa Git.
+   ```bash
+   cd ~/repositories/coast-rider
+   install -m 600 deploy/env.production.example ~/.coast-rider.env
+   ```
 
-## 2. Clone kupitia Terminal
+3. Edit `~/.coast-rider.env`. Set the following deployment values, then set the actual SMTP host and add the database and mailbox passwords directly on the server. Remove the sample `ADMIN_EMAIL` and `ADMIN_PASSWORD` lines for the imported database. If this is a new application environment, leave `APP_KEY` blank. Preserve the existing key if the application has already run in production.
 
-Kwenye cPanel Terminal, clone repository nje ya `public_html`:
+   ```dotenv
+   APP_URL=https://coastridertour.com
+   DB_HOST=localhost
+   DB_PORT=3306
+   DB_DATABASE=CPANEL_DATABASE_NAME
+   DB_USERNAME=CPANEL_DATABASE_USER
+   ```
 
-```bash
-cd /home2/coastridertour/repositories
-git clone GITHUB_REPOSITORY_URL coastrider
-```
+4. Check `php artisan migrate:status` against the intended database once the environment and dependencies are in place. If any pending migration creates a table already present, reconcile the schema and migration history on staging before proceeding. Deploy after verifying the imported database.
 
-Repository itakuwa `/home2/coastridertour/repositories/coastrider`.
+   ```bash
+   bash deploy/cpanel-deploy.sh
+   ```
 
-Kwa private GitHub repository, ongeza SSH public key ya cPanel kwenye GitHub Deploy Keys kabla ya clone.
+   The `--seed-initial-catalog` option is for an empty database. Set `CPANEL_PHP_BIN` or `CPANEL_COMPOSER_BIN` if your host uses different paths. If changing environment values later, edit the application's production `.env` and rerun the deployment script to refresh the config cache.
 
-## 3. Production environment
+## Publish future updates
 
-Kwenye cPanel Terminal:
-
-```bash
-cp /home2/coastridertour/repositories/coastrider/deploy/env.production.example /home2/coastridertour/.coastrider-tour.env
-chmod 600 /home2/coastridertour/.coastrider-tour.env
-nano /home2/coastridertour/.coastrider-tour.env
-```
-
-Badilisha `CHANGE_ME` zote. Tumia database password ya `coastridertour_user`, email password na admin login mpya.
-
-Tengeneza application key mara moja bila kuiweka Git:
+On your Mac, review `git status --short` and `git diff` from the project folder. The script rebuilds the frontend, stages all non-ignored changes, commits them, and pushes `main`.
 
 ```bash
-cd /home2/coastridertour/repositories/coastrider
-cp /home2/coastridertour/.coastrider-tour.env .env
-/opt/cpanel/ea-php83/root/usr/bin/php artisan key:generate --show
+bash scripts/git-push-update.sh "Describe the update"
 ```
 
-Copy key iliyoonyeshwa na uiweke kama `APP_KEY=` ndani ya `/home2/coastridertour/.coastrider-tour.env`.
-
-## 4. PHP na database
-
-Katika **MultiPHP Manager**, chagua PHP 8.3 au mpya kwa `coastridertour.com`.
-
-Katika **Manage My Databases**, hakikisha `coastridertour_user` amepewa **All Privileges** kwenye `coastridertour_db`.
-
-SSL tayari inaonekana active. Washa **Force HTTPS Redirect** ikiwa haijawashwa.
-
-Ikiwa hosting haina Composer ya mfumo, deployment script pia hutambua Composer iliyowekwa kwenye:
-
-```text
-/home2/coastridertour/bin/composer
-```
-
-## 5. Deploy ya kwanza kupitia Terminal
-
-Endesha:
+On cPanel, back up `CPANEL_DATABASE_NAME` and uploaded files under `storage/app/public` before applying the update. Run the following from the existing production checkout:
 
 ```bash
-cd /home2/coastridertour/repositories/coastrider
+cd ~/repositories/coast-rider
+bash deploy/cpanel-update.sh
+```
+
+If the update script itself has not reached cPanel yet, bootstrap it with one fast-forward pull:
+
+```bash
+git pull --ff-only origin main
 bash deploy/cpanel-deploy.sh
 ```
 
-Deployment script:
+## Background mail delivery
 
-1. Inaweka production `.env` kwa ruhusa salama.
-2. Ina-install Composer production dependencies.
-3. Inaendesha database migrations.
-4. Ina-clear na kujenga Laravel caches.
-5. Inasawazisha CSS, JavaScript, picha, video na `.htaccess` kwenda `public_html`.
-6. Inatengeneza front controller inayoelekeza kwenye Laravel repository.
-7. Inaweka `/storage` moja kwa moja ndani ya `public_html` ili uploads za CMS zifanye kazi hata hosting ikizuia symbolic links.
-
-Script haigusi `public_html/.well-known`, `cgi-bin`, `.user.ini` au `php.ini`.
-
-Kwa database mpya tupu tu, baada ya deploy ya kwanza endesha:
-
-```bash
-cd /home2/coastridertour/repositories/coastrider
-/opt/cpanel/ea-php83/root/usr/bin/php artisan db:seed --force
-```
-
-Usiendeshe seeder kila update kwa sababu inaweza kurudisha baadhi ya content ya mwanzo.
-
-## 6. Updates zijazo kupitia Terminal
-
-Kwenye computer:
-
-```bash
-npm run build
-git add .
-git commit -m "Describe the website update"
-git push
-```
-
-Kwenye cPanel Terminal, tumia command moja:
-
-```bash
-cd /home2/coastridertour/repositories/coastrider && bash deploy/update.sh
-```
-
-Command hiyo ita-fetch `main`, itaikubali tu ikiwa update ni fast-forward salama, halafu itaendesha deployment yote. Ikigundua tracked files zilizobadilishwa moja kwa moja kwenye server, itasimama badala ya kuzifuta.
-
-Node.js haihitajiki kwenye server kwa sababu `public/build` inajengwa na kuingizwa Git kutoka computer yako.
-
-## 7. Cron jobs
-
-Laravel scheduler, mara moja kwa dakika:
+The production template uses Laravel's database queue and secure SMTP on `the configured SMTP server`. Configure a supervised queue worker if available. On cPanel, one alternative is a cron entry like the following, using the actual paths and the host's `flock` command:
 
 ```cron
-* * * * * /opt/cpanel/ea-php83/root/usr/bin/php /home2/coastridertour/repositories/coastrider/artisan schedule:run >> /dev/null 2>&1
+* * * * * cd ~/repositories/coast-rider && flock -n storage/framework/queue-worker.lock /opt/cpanel/ea-php84/root/usr/bin/php artisan queue:work --stop-when-empty --tries=3 --timeout=90 >> storage/logs/queue-worker.log 2>&1
 ```
 
-Queue worker kwa shared hosting:
+## Verify before opening the site to customers
 
-```cron
-* * * * * /opt/cpanel/ea-php83/root/usr/bin/php /home2/coastridertour/repositories/coastrider/artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1
-```
+- Check HTTPS and `/up`, then open the homepage, tours, safaris, transfers and contact pages.
+- Sign in with the production owner account. Confirm that only authorized staff have admin access.
+- Submit controlled test enquiries and verify that office notifications arrive at `info@coastridertour.com`. Verify any customer confirmation and PDF link using a controlled test address.
+- Verify catalog prices, booking confirmations and media links. Confirm the approved public phone or WhatsApp details if the business will use those channels.
+- Remove the initial admin password from the production environment files after confirming first sign-in. Preserve the app key. Archive or remove the release archive from the host after deployment.
 
-## 8. Ukaguzi baada ya deployment
+## Instagram homepage feed
 
-- `https://coastridertour.com/up` irudishe HTTP 200.
-- Homepage, tour, safari na transport pages zionyeshe picha.
-- `/storage/...` uploads zifunguke.
-- Booking, contact na transport forms zitume email.
-- `/admin/login` ifunguke.
-- `/robots.txt`, `/sitemap.xml` na `/llms.txt` zifunguke.
-- Ikiwa kuna tatizo, angalia `storage/logs/laravel.log` ndani ya repository.
+Create a Meta app with Instagram Login for the Coast Rider professional account. Authorize the app with `instagram_business_basic` and set `INSTAGRAM_ACCESS_TOKEN` in the server's `.env`. Refresh Laravel's configuration cache after changing the token.
+
+Run `php artisan instagram:refresh` to load the first posts. When Laravel's `schedule:run` is called every minute by the server scheduler, the Instagram feed refreshes every 30 minutes. Add `#CoastRiderUpdates` to the captions of feed posts that should appear on the homepage.
+
+Renew the token before it expires. If a refresh fails, the website keeps the previously saved post links and image URLs.

@@ -17,22 +17,20 @@ export function TestimonialSlider({ items }: { items: PublicTestimonial[] }) {
   const initials = item.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <article className="rounded-2xl border border-border/80 bg-white p-6 shadow-sm sm:p-8">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex gap-1 text-[var(--gold)]">{Array.from({ length: 5 }).map((_, index) => <Star key={index} className={`h-4 w-4 ${index < item.rating ? "fill-current" : "text-border"}`} />)}</div>
-          <Quote className="h-7 w-7 text-[var(--turquoise)]/50" />
-        </div>
-        <blockquote className="mt-5 font-display text-lg font-semibold leading-8 text-foreground sm:text-xl">“{item.content}”</blockquote>
-        <div className="mt-6 flex items-center gap-3 border-t border-border/70 pt-5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--ocean)] text-sm font-bold text-white">{initials}</span>
-          <div><p className="text-sm font-bold">{item.name}</p><p className="text-xs text-muted-foreground">{[item.country, item.tourName].filter(Boolean).join(" · ")}</p></div>
+    <div className="mx-auto max-w-2xl">
+      <article className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:px-6">
+        <Quote className="absolute -right-2 -top-4 h-20 w-20 text-[var(--turquoise)]/10" />
+        <div className="flex gap-1 text-amber-400">{Array.from({ length: 5 }).map((_, index) => <Star key={index} className={`h-4 w-4 ${index < item.rating ? "fill-current" : "text-slate-200"}`} />)}</div>
+        <blockquote className="relative mt-3 max-w-2xl text-sm font-medium leading-6 text-slate-700 sm:text-base">“{item.content}”</blockquote>
+        <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-4">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--ocean)] text-[10px] font-bold text-white">{initials}</span>
+          <div><p className="text-sm font-bold text-slate-900">{item.name}</p><p className="text-xs text-slate-500">{[item.country, item.tourName].filter(Boolean).join(" · ")}</p></div>
         </div>
       </article>
-      {items.length > 1 && <div className="mt-4 flex items-center justify-center gap-3">
-        <button type="button" onClick={() => setActive((active - 1 + items.length) % items.length)} aria-label="Previous testimonial" className="grid h-9 w-9 place-items-center rounded-full border border-border bg-white transition hover:border-[var(--ocean)] hover:text-[var(--ocean)]"><ChevronLeft className="h-4 w-4" /></button>
-        <div className="flex gap-1.5">{items.map((_, index) => <button key={index} type="button" onClick={() => setActive(index)} aria-label={`Show testimonial ${index + 1}`} className={`h-1.5 rounded-full transition-all ${active === index ? "w-6 bg-[var(--ocean)]" : "w-1.5 bg-border"}`} />)}</div>
-        <button type="button" onClick={() => setActive((active + 1) % items.length)} aria-label="Next testimonial" className="grid h-9 w-9 place-items-center rounded-full border border-border bg-white transition hover:border-[var(--ocean)] hover:text-[var(--ocean)]"><ChevronRight className="h-4 w-4" /></button>
+      {items.length > 1 && <div className="mt-3 flex items-center justify-center gap-3">
+        <button type="button" onClick={() => setActive((active - 1 + items.length) % items.length)} aria-label="Previous testimonial" className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-[var(--ocean)] transition hover:border-[var(--turquoise)]"><ChevronLeft className="h-4 w-4" /></button>
+        <div className="flex gap-2">{items.map((_, index) => <button key={index} type="button" onClick={() => setActive(index)} aria-label={`Show testimonial ${index + 1}`} className={`h-2 rounded-full transition-all ${active === index ? "w-7 bg-[var(--ocean)]" : "w-2 bg-border"}`} />)}</div>
+        <button type="button" onClick={() => setActive((active + 1) % items.length)} aria-label="Next testimonial" className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-[var(--ocean)] transition hover:border-[var(--turquoise)]"><ChevronRight className="h-4 w-4" /></button>
       </div>}
     </div>
   );

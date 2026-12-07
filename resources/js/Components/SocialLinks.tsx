@@ -45,7 +45,7 @@ export function SocialLinks({
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Visit Coast Rider Tour on ${social.label}`}
+                    aria-label={`Visit Coast Rider Tour Company Limited on ${social.label}`}
                     title={social.label}
                     className={`grid place-items-center rounded-full transition ${compact ? "h-7 w-7" : "h-10 w-10"} ${light ? "border border-border bg-white text-[var(--ocean)] hover:border-[var(--turquoise)] hover:bg-[var(--turquoise)] hover:text-white" : "bg-white/10 text-white hover:bg-[var(--gold)] hover:text-foreground"}`}
                 >

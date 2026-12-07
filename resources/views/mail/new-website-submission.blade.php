@@ -1,7 +1,7 @@
 <x-mail::message>
 # {{ $heading }}
 
-A new request has been submitted through the Coast Rider Tour website.
+A new request has been submitted through the Coast Rider Tour Company Limited website.
 
 **Reference:** {{ $reference }}
 

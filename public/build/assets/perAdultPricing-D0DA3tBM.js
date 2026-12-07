@@ -1,0 +1,1 @@
+function e(e,t,n){if(t+n.length>e.maxGuests)return null;let r=n.filter(e=>e<=2).length;return e.adults[Math.min(t,4)-1]*t+e.child*(n.length-r)+e.infant*r}export{e as t};

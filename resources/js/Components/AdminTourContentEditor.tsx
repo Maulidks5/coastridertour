@@ -59,7 +59,7 @@ export function AdminTourContentEditor({ tourSlug, highlights, included, notIncl
         />
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 md:p-7">
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] md:p-7">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-xl font-bold">Itinerary</h2>
@@ -90,7 +90,7 @@ export function AdminTourContentEditor({ tourSlug, highlights, included, notIncl
         {errors.itinerary && <p className="mt-3 text-xs text-red-600">{errors.itinerary}</p>}
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 md:p-7">
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] md:p-7">
         <div className="flex items-center justify-between gap-4"><div><h2 className="font-display text-xl font-bold">Tour FAQs</h2><p className="mt-1 text-sm text-slate-500">Answer common questions for this specific experience.</p></div><button type="button" onClick={() => setData("faqs", [...data.faqs, { question: "", answer: "" }])} className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold"><Plus className="h-4 w-4" /> Add FAQ</button></div>
         <div className="mt-5 space-y-4">{data.faqs.map((faq, index) => <FaqRow key={index} item={faq} onChange={(updated) => { const next = [...data.faqs]; next[index] = updated; setData("faqs", next); }} onRemove={() => setData("faqs", data.faqs.filter((_, position) => position !== index))} />)}</div>
         {!data.faqs.length && <p className="py-5 text-center text-sm text-slate-400">No tour-specific FAQs yet.</p>}
@@ -118,7 +118,7 @@ function StringList({
   error?: string;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 md:p-7">
+    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] md:p-7">
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-display text-xl font-bold">{title}</h2>
         <button type="button" onClick={() => onChange([...values, ""])} className="inline-flex items-center gap-1 text-sm font-bold text-[var(--ocean)]">

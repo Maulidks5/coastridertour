@@ -22,7 +22,7 @@ export function AdminTourGalleryEditor({ tourSlug, images }: { tourSlug: string;
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 md:p-7">
+    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] md:p-7">
       <div>
         <h2 className="font-display text-xl font-bold">Gallery</h2>
         <p className="mt-1 text-sm text-slate-500">Upload up to 10 images at a time. Images are resized and converted to WebP automatically.</p>
@@ -57,7 +57,7 @@ function GalleryCard({ tourSlug, image }: { tourSlug: string; image: GalleryImag
   });
 
   return (
-    <article className="overflow-hidden rounded-xl border border-slate-200">
+    <article className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
       <img src={image.path} alt={image.alt_text ?? ""} className="aspect-[4/3] w-full object-cover" />
       <div className="grid gap-3 p-3">
         <input value={data.alt_text} onChange={(event) => setData("alt_text", event.target.value)} placeholder="Image alt text" className="rounded-lg border px-3 py-2 text-sm" />

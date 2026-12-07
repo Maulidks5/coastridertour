@@ -53,9 +53,9 @@ class TourContentController extends Controller
             $tour->itineraryItems()->delete();
             $tour->itineraryItems()->createMany(
                 collect($validated['itinerary'] ?? [])->map(fn (array $item, int $index): array => [
-                    'time_label' => $item['time'] ?: null,
+                    'time_label' => $item['time'] ?? null,
                     'title' => $item['title'],
-                    'description' => $item['description'] ?: null,
+                    'description' => $item['description'] ?? null,
                     'sort_order' => $index + 1,
                 ])->all(),
             );

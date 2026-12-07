@@ -1,116 +1,32 @@
 import { AdminLayout } from "@/Components/AdminLayout";
 import { AdminStatusBadge } from "@/Components/AdminStatusBadge";
 import { Link } from "@inertiajs/react";
-import { ArrowRight, BookOpen, CalendarCheck2, CalendarClock, CarFront, ClipboardList, FileText, GalleryHorizontalEnd, MailQuestion, Settings2 } from "lucide-react";
+import { ArrowRight, Binoculars, BookOpen, CalendarCheck2, CarFront, ClipboardCheck } from "lucide-react";
 
-type Props = {
-  stats: {
-    publishedTours: number;
-    pendingBookings: number;
-    upcomingBookings: number;
-    totalBookings: number;
-    newMessages: number;
-    newTransportRequests: number;
-  };
-  recentBookings: Array<{
-    reference: string;
-    name: string;
-    tour: string;
-    travelDate: string;
-    status: string;
-  }>;
-};
+type Activity = { type:string; title:string; customer:string; reference:string; status:string; date:string; href:string; createdAt:string };
+type Props = { stats:{ publishedTours:number; pendingBookings:number; newSafaris:number; newTransfers:number; needsAttention:number }; recentActivity:Activity[] };
 
-export default function AdminDashboard({ stats, recentBookings }: Props) {
-  const cards = [
-    { label: "Published tours", value: stats.publishedTours, icon: BookOpen, tone: "bg-sky-50 text-sky-700" },
-    { label: "Pending requests", value: stats.pendingBookings, icon: CalendarClock, tone: "bg-amber-50 text-amber-700" },
-    { label: "Upcoming trips", value: stats.upcomingBookings, icon: CalendarCheck2, tone: "bg-emerald-50 text-emerald-700" },
-    { label: "All bookings", value: stats.totalBookings, icon: ClipboardList, tone: "bg-violet-50 text-violet-700" },
-    { label: "New messages", value: stats.newMessages, icon: MailQuestion, tone: "bg-rose-50 text-rose-700" },
-    { label: "Transport requests", value: stats.newTransportRequests, icon: CarFront, tone: "bg-cyan-50 text-cyan-700" },
+export default function AdminDashboard({stats,recentActivity}:Props){
+  const cards=[
+    {label:"Tour bookings",value:stats.pendingBookings,description:"Waiting for review",href:"/admin/bookings?status=pending",icon:CalendarCheck2,color:"bg-sky-50 text-sky-700"},
+    {label:"Safari requests",value:stats.newSafaris,description:"New planning requests",href:"/admin/inquiries?source=safari",icon:Binoculars,color:"bg-emerald-50 text-emerald-700"},
+    {label:"Transfer requests",value:stats.newTransfers,description:"Waiting for a response",href:"/admin/transport-requests?status=new",icon:CarFront,color:"bg-amber-50 text-amber-700"},
   ];
-  const contentShortcuts = [
-    { label: "Homepage hero", description: "Edit the cinematic hero image, heading and calls to action.", href: "/admin/cms/hero-slides", icon: GalleryHorizontalEnd },
-    { label: "Tours & safaris", description: "Add services, prices, details and gallery images.", href: "/admin/tours", icon: BookOpen },
-    { label: "Transport prices", description: "Manage fixed routes, vehicle prices and surcharges.", href: "/admin/transport-routes", icon: CarFront },
-    { label: "Page content", description: "Edit Tours, Safaris, About and Contact headings.", href: "/admin/cms/settings?section=pages", icon: FileText },
-    { label: "Site settings", description: "Update company, contact, social and SEO details.", href: "/admin/cms/settings?section=general", icon: Settings2 },
-  ];
+  return <AdminLayout title="Dashboard">
+    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--ocean)] via-[#07506a] to-[#087f9d] px-6 py-7 text-white shadow-[var(--shadow-soft)] sm:px-8 sm:py-9">
+      <div className="absolute -right-12 -top-20 h-56 w-56 rounded-full border-[36px] border-[var(--turquoise)]/10"/><div className="absolute -bottom-20 right-32 h-40 w-40 rounded-full bg-[var(--accent)]/10 blur-2xl"/>
+      <div className="relative flex flex-wrap items-end justify-between gap-5"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--turquoise)]">Coast Rider admin workspace</p><h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Welcome back</h1><p className="mt-2 max-w-xl text-sm text-white/65">Review new customer requests and keep tours, safaris and transfers up to date.</p></div>
+      <div className={`flex items-center gap-3 rounded-2xl border px-4 py-3 backdrop-blur ${stats.needsAttention?"border-amber-300/30 bg-amber-400/10":"border-emerald-300/30 bg-emerald-400/10"}`}><ClipboardCheck className={`h-5 w-5 ${stats.needsAttention?"text-amber-300":"text-emerald-300"}`}/><div><strong className="block text-sm text-white">{stats.needsAttention} need attention</strong><span className="text-xs text-white/55">Across all customer requests</span></div></div></div>
+    </div>
 
-  return (
-    <AdminLayout title="Dashboard">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--turquoise)]">Overview</p>
-          <h1 className="mt-1 font-display text-3xl font-bold text-slate-900 md:text-4xl">Good to see you</h1>
-          <p className="mt-1 text-sm text-slate-500">Here is what is happening with Coast Rider Tour today.</p>
-        </div>
-        <Link href="/admin/bookings?status=pending" className="inline-flex items-center gap-2 rounded-xl bg-[var(--ocean)] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-110">
-          Review requests <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
+    <div className="mt-7 grid gap-4 md:grid-cols-3">{cards.map(({label,value,description,href,icon:Icon,color})=><Link key={label} href={href} className="group relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-5 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-[var(--turquoise)] hover:shadow-[var(--shadow-soft)]"><span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--turquoise)] to-[var(--accent)] opacity-0 transition group-hover:opacity-100"/><div className="flex items-start justify-between"><span className={`grid h-11 w-11 place-items-center rounded-xl ${color}`}><Icon className="h-5 w-5"/></span><ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-1 group-hover:text-[var(--ocean)]"/></div><p className="mt-5 font-display text-4xl font-bold text-[var(--ocean)]">{value}</p><h2 className="mt-1 font-bold text-slate-800">{label}</h2><p className="mt-1 text-xs text-slate-500">{description}</p></Link>)}</div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {cards.map(({ label, value, icon: Icon, tone }) => (
-          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-sm font-medium text-slate-500">{label}</p>
-                <p className="mt-2 font-display text-4xl font-bold text-slate-900">{value}</p>
-              </div>
-              <span className={`grid h-11 w-11 place-items-center rounded-xl ${tone}`}><Icon className="h-5 w-5" /></span>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <section className="mt-8">
-        <div>
-          <h2 className="font-display text-2xl font-bold">Manage website</h2>
-          <p className="mt-1 text-sm text-slate-500">Quick access to the content your visitors see.</p>
-        </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          {contentShortcuts.map(({ label, description, href, icon: Icon }) => (
-            <Link key={href} href={href} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--turquoise)] hover:shadow-md">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--sand)] text-[var(--ocean)]"><Icon className="h-5 w-5" /></span>
-              <h3 className="mt-4 font-bold text-slate-900">{label}</h3>
-              <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--ocean)]">Manage <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></span>
-            </Link>
-          ))}
-        </div>
+    <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[var(--shadow-card)]"><div className="border-b border-slate-200 px-5 py-4"><h2 className="font-display text-xl font-bold text-[var(--ocean)]">Recent activity</h2><p className="text-xs text-slate-500">Latest tours, safaris and transfer requests</p></div>
+        {recentActivity.length?<div className="divide-y divide-slate-100">{recentActivity.map(item=><Link key={`${item.type}-${item.reference}`} href={item.href} className="flex items-center gap-4 px-5 py-4 transition hover:bg-slate-50"><span className={`hidden w-24 shrink-0 rounded-full px-3 py-1 text-center text-[10px] font-extrabold uppercase tracking-wide sm:block ${item.type==="Safari"?"bg-emerald-50 text-emerald-700":item.type==="Transfer"?"bg-amber-50 text-amber-700":"bg-sky-50 text-sky-700"}`}>{item.type}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-slate-900">{item.title}</p><p className="mt-1 truncate text-xs text-slate-500">{item.customer} · {item.reference} · {item.date}</p></div><AdminStatusBadge status={item.status}/><ArrowRight className="hidden h-4 w-4 text-slate-300 sm:block"/></Link>)}</div>:<div className="px-6 py-14 text-center"><CalendarCheck2 className="mx-auto h-9 w-9 text-slate-300"/><p className="mt-3 text-sm font-bold text-slate-600">No customer requests yet</p></div>}
       </section>
 
-      <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
-          <div>
-            <h2 className="font-display text-xl font-bold">Recent bookings</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Latest requests from your website</p>
-          </div>
-          <Link href="/admin/bookings" className="text-sm font-bold text-[var(--ocean)] hover:underline">View all</Link>
-        </div>
-        {recentBookings.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                <tr><th className="px-5 py-3">Reference</th><th className="px-5 py-3">Guest</th><th className="px-5 py-3">Tour</th><th className="px-5 py-3">Date</th><th className="px-5 py-3">Status</th></tr>
-              </thead>
-              <tbody>
-                {recentBookings.map((booking) => (
-                  <tr key={booking.reference} className="border-t border-slate-100 transition hover:bg-slate-50/70">
-                    <td className="px-5 py-4"><Link href={`/admin/bookings/${booking.reference}`} className="font-bold text-[var(--ocean)] hover:underline">{booking.reference}</Link></td>
-                    <td className="px-5 py-4">{booking.name}</td>
-                    <td className="px-5 py-4">{booking.tour}</td>
-                    <td className="px-5 py-4">{booking.travelDate}</td>
-                    <td className="px-5 py-4"><AdminStatusBadge status={booking.status} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : <div className="px-5 py-12 text-center"><CalendarCheck2 className="mx-auto h-9 w-9 text-slate-300" /><p className="mt-3 text-sm font-semibold text-slate-600">No bookings yet</p><p className="mt-1 text-xs text-slate-400">New website requests will appear here.</p></div>}
-      </section>
-    </AdminLayout>
-  );
+      <aside className="h-fit rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)]"><h2 className="font-display text-xl font-bold text-[var(--ocean)]">Quick actions</h2><p className="mt-1 text-xs text-slate-500">Common website tasks</p><div className="mt-5 grid gap-2"><Link href="/admin/tours" className="flex items-center gap-3 rounded-xl bg-cyan-50/60 p-3 text-sm font-bold text-slate-700 hover:bg-cyan-100/70"><BookOpen className="h-4 w-4 text-[var(--ocean)]"/>Manage tours</Link><Link href="/admin/tours?type=safari" className="flex items-center gap-3 rounded-xl bg-cyan-50/60 p-3 text-sm font-bold text-slate-700 hover:bg-cyan-100/70"><Binoculars className="h-4 w-4 text-[var(--ocean)]"/>Manage safaris</Link><Link href="/admin/cms/settings?section=general" className="flex items-center gap-3 rounded-xl bg-cyan-50/60 p-3 text-sm font-bold text-slate-700 hover:bg-cyan-100/70"><ClipboardCheck className="h-4 w-4 text-[var(--ocean)]"/>Site settings</Link></div><div className="mt-5 border-t border-slate-100 pt-4"><p className="text-xs text-slate-500"><strong className="text-slate-800">{stats.publishedTours}</strong> published tours and safaris</p></div></aside>
+    </div>
+  </AdminLayout>;
 }

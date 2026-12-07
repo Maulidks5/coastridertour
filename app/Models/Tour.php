@@ -21,24 +21,16 @@ class Tour extends Model
         'price',
         'shared_available',
         'shared_adult_price',
+        'shared_group_adult_price',
         'shared_child_price',
         'shared_infant_price',
         'private_available',
-        'private_pricing_model',
-        'private_1_person_price',
-        'private_2_person_price',
-        'private_3_person_price',
-        'private_4_plus_person_price',
-        'private_child_price',
-        'private_infant_price',
-        'private_max_online_guests',
         'private_1_2_price',
         'private_3_4_price',
         'private_5_6_price',
         'private_7_10_price',
         'private_child_supplement',
         'large_group_quote',
-        'pricing_note',
         'currency',
         'rating',
         'reviews_count',
@@ -58,18 +50,13 @@ class Tour extends Model
     {
         return [
             'price' => 'decimal:2',
+            'per_adult_rates' => 'array',
             'shared_available' => 'boolean',
             'shared_adult_price' => 'decimal:2',
+            'shared_group_adult_price' => 'decimal:2',
             'shared_child_price' => 'decimal:2',
             'shared_infant_price' => 'decimal:2',
             'private_available' => 'boolean',
-            'private_1_person_price' => 'decimal:2',
-            'private_2_person_price' => 'decimal:2',
-            'private_3_person_price' => 'decimal:2',
-            'private_4_plus_person_price' => 'decimal:2',
-            'private_child_price' => 'decimal:2',
-            'private_infant_price' => 'decimal:2',
-            'private_max_online_guests' => 'integer',
             'private_1_2_price' => 'decimal:2',
             'private_3_4_price' => 'decimal:2',
             'private_5_6_price' => 'decimal:2',
@@ -82,6 +69,27 @@ class Tour extends Model
             'is_published' => 'boolean',
             'minimum_age' => 'integer',
         ];
+    }
+
+    public function fixedGroupGuestLimit(): ?int
+    {
+        if ($this->shared_available || ! $this->private_available || $this->per_adult_rates
+            || (float) $this->price <= 0 || (float) $this->private_child_supplement !== 0.0) {
+            return null;
+        }
+
+        $limit = 0;
+        foreach ([2 => $this->private_1_2_price, 4 => $this->private_3_4_price, 6 => $this->private_5_6_price, 10 => $this->private_7_10_price] as $max => $rate) {
+            if ($rate === null) {
+                continue;
+            }
+            if ((float) $rate !== (float) $this->price || ($limit === 0 ? $max !== 2 : ! in_array([$limit, $max], [[2, 4], [4, 6], [6, 10]], true))) {
+                return null;
+            }
+            $limit = $max;
+        }
+
+        return $limit ?: null;
     }
 
     public function getRouteKeyName(): string
@@ -127,5 +135,10 @@ class Tour extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function testimonials(): HasMany
+    {
+        return $this->hasMany(Testimonial::class);
     }
 }

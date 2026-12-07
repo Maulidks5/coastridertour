@@ -14,7 +14,7 @@ import { createRoot } from 'react-dom/client';
 const pages = import.meta.glob<{ default: ComponentType }>('./Pages/**/*.tsx');
 
 createInertiaApp({
-    title: (title) => title ? `${title} | Coast Rider Tour` : 'Coast Rider Tour Company Limited',
+    title: (title) => title ? `${title} | Coast Rider Tour Company Limited` : 'Coast Rider Tour Company Limited',
     resolve: async (name) => (await resolvePageComponent(`./Pages/${name}.tsx`, pages)).default,
     setup({ el, App, props }) {
         if (!el) {
@@ -24,6 +24,6 @@ createInertiaApp({
         createRoot(el).render(<App {...props} />);
     },
     progress: {
-        color: '#075985',
+        color: '#00c5e8',
     },
 });

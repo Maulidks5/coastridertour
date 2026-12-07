@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Testimonial;
+use App\Models\Tour;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -30,9 +31,13 @@ class TestimonialController extends Controller
                 'name' => $booking->full_name,
                 'email' => $booking->email ?? '',
                 'tourName' => $booking->tour->title,
+                'tourId' => $booking->tour->id,
                 'bookingReference' => $booking->reference,
                 'alreadySubmitted' => $booking->testimonial()->exists(),
             ] : null,
+            'tours' => Tour::query()->published()->orderBy('experience_type')->orderBy('title')->get(['id', 'title', 'experience_type'])->map(fn (Tour $tour): array => [
+                'id' => $tour->id, 'title' => $tour->title, 'type' => $tour->experience_type === 'safari' ? 'Tanzania Safari' : 'Zanzibar Tour',
+            ]),
         ]);
     }
 
@@ -56,6 +61,7 @@ class TestimonialController extends Controller
             'email' => ['required', 'email', 'max:190'],
             'country' => ['nullable', 'string', 'max:100'],
             'tour_name' => ['nullable', 'string', 'max:150'],
+            'tour_id' => ['nullable', 'integer', 'exists:tours,id'],
             'rating' => ['required', 'integer', 'between:1,5'],
             'content' => ['required', 'string', 'min:20', 'max:1500'],
             'website' => ['nullable', 'max:0'],
@@ -64,6 +70,9 @@ class TestimonialController extends Controller
 
         unset($validated['website']);
         unset($validated['booking_reference']);
+        $tour = $booking?->tour ?? (! empty($validated['tour_id']) ? Tour::query()->find($validated['tour_id']) : null);
+        $validated['tour_id'] = $tour?->id;
+        $validated['tour_name'] = $tour?->title ?? ($validated['tour_name'] ?? null);
         Testimonial::query()->create($validated + [
             'booking_id' => $booking?->id,
             'reference' => 'REV-'.now()->format('ymd').'-'.Str::upper(Str::random(5)),

@@ -1,3 +1,4 @@
+import { estimatePerAdult } from "@/lib/perAdultPricing";
 import { useEffect, useMemo, useState } from "react";
 import { Head, Link } from "@inertiajs/react";
 import { Check, ChevronLeft, ChevronRight, Clock, Images, MapPin, MessageCircle, ShieldCheck, Star, X } from "lucide-react";
@@ -5,11 +6,9 @@ import { Footer } from "@/Components/Footer";
 import { Navbar } from "@/Components/Navbar";
 import { SectionHeading } from "@/Components/SectionHeading";
 import { TourCard } from "@/Components/TourCard";
-import { TourPriceCalculator } from "@/Components/TourPriceCalculator";
 import { WhatsAppFloatingButton } from "@/Components/WhatsAppFloatingButton";
 import { getWhatsAppLink, useSiteConfig } from "@/config/site";
 import type { TourCardData, TourDetailData } from "@/types/tour";
-import { tourPriceSummary } from "@/lib/tourPricing";
 
 type Props = {
   tour: TourDetailData;
@@ -19,35 +18,43 @@ type Props = {
 export default function TourShow({ tour, relatedTours }: Props) {
   const site = useSiteConfig();
   const [activeImage, setActiveImage] = useState<number | null>(null);
+  const [bookingDate, setBookingDate] = useState("");
+  const [adults, setAdults] = useState(2);
+  const [children, setChildren] = useState(0);
+  const [ages, setAges] = useState<number[]>([]);
+  const groupLimit = tour.pricing.fixedGroupGuestLimit;
+  const rates = tour.pricing.perAdultRates;
   const gallery = useMemo(() => {
     const images = [{ path: tour.image, alt: tour.title }, ...tour.images];
     return images.filter((image, index) => images.findIndex((item) => item.path === image.path) === index);
   }, [tour.image, tour.images, tour.title]);
   const isSafari = tour.experienceType === "safari";
   const isKilimanjaro = tour.experienceType === "kilimanjaro";
-  const usesTailoredQuote = isSafari || isKilimanjaro;
-  const requestHref = isSafari
-    ? `/safaris?safari=${encodeURIComponent(tour.slug)}#plan-safari`
-    : `/book/${tour.slug}`;
-  const cataloguePath = isSafari ? "/safaris" : "/tours";
-  const catalogueLabel = isSafari ? "All safaris" : "All tours";
-  const priceSummary = tourPriceSummary(tour.price, tour.currency, tour.pricing);
-  const priceLabel = priceSummary.label;
-  const isQuoteOnly = tour.pricing.privateAvailable
-    && tour.pricing.privatePricingModel === "quote_only"
-    && !tour.pricing.sharedAvailable;
-  const primaryCta = usesTailoredQuote || isQuoteOnly || tour.price <= 0 ? "Request a quote" : "Request to book";
-  const bookingMessage = `Hello Coast Rider Tour, I would like to book ${tour.title}.`;
+  const cataloguePath = isKilimanjaro ? "/kilimanjaro" : isSafari ? "/safaris" : "/tours";
+  const catalogueLabel = isKilimanjaro ? "All Kilimanjaro treks" : isSafari ? "All safaris" : "All tours";
+  const price = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: tour.currency,
+    maximumFractionDigits: 0,
+  }).format(tour.price);
+  const priceLabel = tour.price > 0 ? price : "Custom quote required";
+  const bookingMessage = `Hello Coast Rider Tour Company Limited, I would like to book ${tour.title}${bookingDate ? ` on ${bookingDate}` : ""} for ${adults} adult(s) and ${children} child(ren).`;
+  const regularAdultPrice = tour.pricing.sharedAdultPrice ?? tour.price;
+  const adultPrice = adults + children >= 6 && tour.pricing.sharedGroupAdultPrice !== null ? tour.pricing.sharedGroupAdultPrice : regularAdultPrice;
+  const childPrice = tour.pricing.sharedChildPrice ?? adultPrice * 0.6;
+  const estimatedTotal = groupLimit ? (adults + children <= groupLimit ? tour.price : null) : rates ? estimatePerAdult(rates, adults, ages) : adultPrice > 0 ? adultPrice * adults + childPrice * children : null;
+  const bookingQuery = new URLSearchParams({ ...(bookingDate ? { date: bookingDate } : {}), adults: String(adults), children: String(children) });
+  if (rates) ages.forEach(age => bookingQuery.append("age", String(age)));
+  const overGroupLimit = !!(rates || groupLimit) && estimatedTotal === null;
+  const quoteOnly = isKilimanjaro || (isSafari ? (!tour.pricing.sharedAvailable || regularAdultPrice <= 0) : tour.price <= 0);
+  const bookingUrl = isKilimanjaro ? `/contact?trek=${encodeURIComponent(tour.slug)}` : `${isSafari ? `/safaris/${tour.slug}/request` : `/book/${tour.slug}`}?${bookingQuery}`;
   const canonicalUrl = typeof window !== "undefined" ? window.location.href.split("?")[0] : "";
-  const shareImage = typeof window !== "undefined" && !tour.image.startsWith("http")
-    ? `${window.location.origin}${tour.image}`
-    : tour.image;
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "TouristTrip",
     name: tour.title,
     description: tour.metaDescription || tour.description,
-    image: shareImage,
+    image: tour.image,
     touristType: tour.experienceType === "safari" ? "Safari travellers" : "Zanzibar travellers",
     itinerary: tour.location,
     provider: {
@@ -91,7 +98,7 @@ export default function TourShow({ tour, relatedTours }: Props) {
         <meta property="og:type" content="website" />
         <meta property="og:title" content={tour.metaTitle || tour.title} />
         <meta property="og:description" content={tour.metaDescription || tour.description} />
-        <meta property="og:image" content={shareImage} />
+        <meta property="og:image" content={tour.image} />
         <meta property="og:url" content={canonicalUrl} />
         <meta name="twitter:card" content="summary_large_image" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
@@ -99,20 +106,16 @@ export default function TourShow({ tour, relatedTours }: Props) {
 
       <Navbar />
       <main>
-        <section className="relative min-h-[27rem] overflow-hidden sm:min-h-[30rem] lg:min-h-[34rem]">
+        <section className="relative min-h-[26rem] overflow-hidden sm:min-h-[30rem]">
           <img src={tour.image} alt={tour.title} className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#10182d]/95 via-[#10182d]/45 to-[#10182d]/30" />
-          <div className="relative mx-auto flex min-h-[27rem] max-w-7xl items-end px-4 pb-8 pt-16 sm:min-h-[30rem] sm:px-6 sm:pb-10 lg:min-h-[34rem] lg:px-8 lg:pb-12 lg:pt-20">
+          <div className="relative mx-auto flex min-h-[26rem] max-w-7xl items-end px-4 pb-8 pt-16 sm:min-h-[30rem] sm:px-6 sm:pb-10 lg:px-8">
             <div className="max-w-4xl text-white">
               <Link href={cataloguePath} className="inline-flex items-center gap-1 text-sm font-medium text-white/75 hover:text-white">
                 <ChevronLeft className="h-4 w-4" /> {catalogueLabel}
               </Link>
-              {tour.category && <p className="mt-6 text-xs font-bold uppercase tracking-[0.22em] text-[var(--gold)]">{tour.category}</p>}
-              <h1 className={`${tour.category ? "mt-3" : "mt-6"} font-display text-3xl font-bold sm:text-4xl md:text-6xl`}>{tour.title}</h1>
-              <div className="mt-4 inline-flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 text-[var(--ocean)] shadow-lg backdrop-blur">
-                <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{tour.price > 0 ? "Starting from" : "Pricing"}</span>
-                <strong className="font-display text-xl">{priceLabel}</strong>
-              </div>
+              <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">{tour.category}</p>
+              <h1 className="mt-2 max-w-3xl font-display text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">{tour.title}</h1>
               <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm text-white/85">
                 <span className="inline-flex items-center gap-2"><Clock className="h-4 w-4" /> {tour.duration}</span>
                 <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4" /> {tour.location}</span>
@@ -124,15 +127,64 @@ export default function TourShow({ tour, relatedTours }: Props) {
           </div>
         </section>
 
-        <section className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[minmax(0,1fr)_23rem] lg:px-8">
-          <div className="space-y-12">
+        <section className="mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-8">
+          <aside id="tour-booking" aria-label="Book this experience" className="min-w-0 scroll-mt-20 lg:sticky lg:col-start-2 lg:row-start-1 lg:top-28 lg:h-fit">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
+              <h2 className="mb-3 font-display text-xl font-bold text-[var(--ocean)] lg:sr-only">Book this experience</h2>
+              <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{quoteOnly ? (tour.price > 0 ? "Planning price" : "Pricing") : groupLimit ? "Private group price" : isSafari ? "Fixed adult price" : "Starting from"}</p>
+              <p className="mt-1 font-display text-4xl font-bold text-[var(--ocean)]">{priceLabel}</p>
+              {tour.price > 0 && <p className="mt-1 text-xs text-muted-foreground">{groupLimit ? `total for up to ${groupLimit} guests` : rates ? "per adult for 4+ adults" : quoteOnly ? "per adult · final price and availability confirmed by quote" : "per adult · child price calculated at booking"}</p>}
+              {rates && (
+                <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                  {rates.adults.map((rate, index) => (
+                    <div key={index} className="rounded-lg bg-[var(--sand)] p-2">
+                      <dt>{["1 adult", "2 adults", "3 adults", "4+ adults"][index]}</dt>
+                      <dd className="mt-0.5 font-bold">{tour.currency} {rate} per adult</dd>
+                    </div>
+                  ))}
+                  <div><dt>Child (3–11)</dt><dd className="font-bold">{tour.currency} {rates.child}</dd></div>
+                  <div><dt>Infant (0–2)</dt><dd className="font-bold">{tour.currency} {rates.infant}</dd></div>
+                </dl>
+              )}
+              <div className="my-6 h-px bg-border" />
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center gap-3"><Clock className="h-4 w-4 text-[var(--turquoise)]" /><span>{tour.duration}</span></div>
+                <div className="flex items-center gap-3"><MapPin className="h-4 w-4 text-[var(--turquoise)]" /><span>{tour.location}</span></div>
+                {tour.difficulty && <div className="flex items-center gap-3"><ShieldCheck className="h-4 w-4 text-[var(--turquoise)]" /><span>{tour.difficulty} level</span></div>}
+              </div>
+              {!quoteOnly && <>
+              <div className="my-6 h-px bg-border" />
+              <div className="grid gap-4">
+                <label className="grid gap-1.5 text-xs font-bold text-slate-600">Travel date<input type="date" min={new Date().toISOString().split("T")[0]} value={bookingDate} onChange={event=>setBookingDate(event.target.value)} className="min-w-0 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base font-normal outline-none focus:border-[var(--turquoise)] lg:text-sm" /></label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="grid gap-1.5 text-xs font-bold text-slate-600">Adults<input type="number" min="1" max="30" value={adults} onChange={event=>setAdults(Math.min(30, Math.max(1, Math.trunc(Number(event.target.value)))))} className="min-w-0 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base font-normal outline-none focus:border-[var(--turquoise)] lg:text-sm" /></label>
+                  <label className="grid gap-1.5 text-xs font-bold text-slate-600">Children<input type="number" min="0" max="20" value={children} onChange={event => {
+                    const count = Math.min(20, Math.max(0, Math.trunc(Number(event.target.value))));
+                    setChildren(count);
+                    setAges(Array.from({ length: count }, (_, index) => ages[index] ?? 6));
+                  }} className="min-w-0 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base font-normal outline-none focus:border-[var(--turquoise)] lg:text-sm" /></label>
+                </div>
+              </div>
+              {rates && ages.length > 0 && <div className="mt-4 grid grid-cols-2 gap-3">
+                {ages.map((age, index) => <label key={index} className="grid gap-1.5 text-xs font-bold">Child {index + 1} age
+                  <select value={age} onChange={event => setAges(ages.map((value, i) => i === index ? Number(event.target.value) : value))} className="w-full rounded-xl border px-3 py-2 text-base">
+                    {Array.from({ length: 12 }, (_, year) => <option key={year} value={year}>{year}</option>)}
+                  </select>
+                </label>)}
+              </div>}
+              <div className="mt-5 flex items-end justify-between border-t border-border pt-5"><span className="text-sm text-muted-foreground">Estimated total</span><strong className="font-display text-2xl text-[var(--ocean)]">{estimatedTotal!==null?new Intl.NumberFormat("en-US",{style:"currency",currency:tour.currency,maximumFractionDigits:0}).format(estimatedTotal):"Confirm price"}</strong></div>
+              </>}
+              <a href={overGroupLimit ? getWhatsAppLink(bookingMessage, site) : bookingUrl} className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[var(--ocean)] px-5 py-3.5 font-bold text-white transition hover:brightness-110">{quoteOnly || overGroupLimit ? "Request a quote" : "Book Now"}</a>
+              <a href={getWhatsAppLink(bookingMessage, site)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#25D366] px-5 py-3 font-bold text-[#168a43] transition hover:bg-emerald-50"><MessageCircle className="h-5 w-5" /> {site.whatsappNumber ? "Ask on WhatsApp" : "Contact us"}</a>
+              <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-[var(--turquoise)]" /> No payment now · {quoteOnly ? "final price confirmed first" : "our team confirms your booking first"}</p>
+            </div>
+          </aside>
+          <div className="min-w-0 space-y-10 lg:col-start-1 lg:row-start-1">
             <section>
               <p className="text-sm font-bold uppercase tracking-[0.2em] text-[var(--turquoise)]">Overview</p>
-              <h2 className="mt-2 font-display text-3xl font-bold">About this experience</h2>
-              <p className="mt-5 max-w-3xl whitespace-pre-line text-base leading-8 text-muted-foreground">{tour.fullDescription || tour.description}</p>
+              <h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{isSafari ? "About this safari" : "About this experience"}</h2>
+              <p className="mt-4 max-w-3xl whitespace-pre-line text-base leading-7 text-muted-foreground">{tour.fullDescription}</p>
             </section>
-
-            <TourPriceCalculator slug={tour.slug} currency={tour.currency} pricing={tour.pricing} startingPrice={tour.price} tailoredQuote={usesTailoredQuote} safariQuote={isSafari} />
 
             {gallery.length > 1 && (
               <section>
@@ -155,9 +207,9 @@ export default function TourShow({ tour, relatedTours }: Props) {
 
             {tour.highlights.length > 0 && (
               <section>
-                <h2 className="font-display text-3xl font-bold">Tour highlights</h2>
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  {tour.highlights.map((highlight) => <div key={highlight} className="flex items-start gap-3 rounded-xl border border-border bg-card p-4"><Check className="mt-0.5 h-5 w-5 shrink-0 text-[var(--turquoise)]" /><span className="font-medium">{highlight}</span></div>)}
+                <h2 className="font-display text-2xl font-bold sm:text-3xl">{isSafari ? "Safari highlights" : "Tour highlights"}</h2>
+                <div className="mt-5 grid gap-x-8 gap-y-4 border-y border-border py-5 sm:grid-cols-2">
+                  {tour.highlights.map((highlight) => <div key={highlight} className="flex items-start gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--turquoise)]/10"><Check className="h-4 w-4 text-[var(--turquoise)]" /></span><span className="text-sm font-medium leading-6">{highlight}</span></div>)}
                 </div>
               </section>
             )}
@@ -177,7 +229,7 @@ export default function TourShow({ tour, relatedTours }: Props) {
 
             {tour.itinerary.length > 0 && (
               <section>
-                <h2 className="font-display text-3xl font-bold">Your itinerary</h2>
+                <h2 className="font-display text-2xl font-bold sm:text-3xl">Your itinerary</h2>
                 <ol className="mt-6 space-y-6 border-l-2 border-[var(--turquoise)]/25 pl-7">
                   {tour.itinerary.map((item, index) => <li key={`${item.title}-${index}`} className="relative">
                     <span className="absolute -left-[2.15rem] top-1 grid h-4 w-4 place-items-center rounded-full bg-[var(--turquoise)] ring-4 ring-background" />
@@ -195,7 +247,7 @@ export default function TourShow({ tour, relatedTours }: Props) {
 
             {tour.faqs.length > 0 && <section>
               <p className="text-sm font-bold uppercase tracking-[0.2em] text-[var(--turquoise)]">Good to know</p>
-              <h2 className="mt-2 font-display text-3xl font-bold">Frequently asked questions</h2>
+              <h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">Frequently asked questions</h2>
               <div className="mt-5 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
                 {tour.faqs.map((faq, index) => <details key={`${faq.question}-${index}`} className="group p-5 open:bg-[var(--sand)]/35">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold"><span>{faq.question}</span><span className="text-xl text-[var(--turquoise)] transition group-open:rotate-45">+</span></summary>
@@ -204,27 +256,6 @@ export default function TourShow({ tour, relatedTours }: Props) {
               </div>
             </section>}
           </div>
-
-          <aside className="hidden h-fit lg:sticky lg:top-28 lg:block">
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]">
-              <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{priceSummary.caption}</p>
-              <p className="mt-1 font-display text-4xl font-bold text-[var(--ocean)]">{priceLabel}</p>
-              <div className="my-6 h-px bg-border" />
-              <div className="space-y-3 text-sm">
-                <div className="flex items-center gap-3"><Clock className="h-4 w-4 text-[var(--turquoise)]" /><span>{tour.duration}</span></div>
-                <div className="flex items-center gap-3"><MapPin className="h-4 w-4 text-[var(--turquoise)]" /><span>{tour.location}</span></div>
-                {tour.difficulty && <div className="flex items-center gap-3"><ShieldCheck className="h-4 w-4 text-[var(--turquoise)]" /><span>{tour.difficulty} level</span></div>}
-              </div>
-              <div className="my-6 h-px bg-border" />
-              <div className="rounded-xl bg-[var(--sand)]/65 p-4 text-xs leading-5 text-muted-foreground">
-                {!usesTailoredQuote && !isQuoteOnly && tour.price > 0 ? <><strong className="block text-foreground">See your estimated total</strong><span>Select your date and number of travellers. We show the estimate before you send the request.</span></> : <><strong className="block text-foreground">Tailored pricing</strong><span>Send your date and group size for a personalised quote.</span></>}
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[var(--turquoise)]" /> No payment now</span><span className="inline-flex items-center gap-1.5"><MessageCircle className="h-4 w-4 text-[var(--turquoise)]" /> Local support</span></div>
-              <a href={requestHref} className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-[var(--gold)] px-5 py-3.5 font-bold text-foreground transition hover:brightness-95">{primaryCta}</a>
-              <a href={getWhatsAppLink(bookingMessage, site)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 font-bold text-white transition hover:brightness-95"><MessageCircle className="h-5 w-5" /> Ask on WhatsApp</a>
-              <p className="mt-4 text-center text-xs text-muted-foreground">Availability and final price are confirmed before booking.</p>
-            </div>
-          </aside>
         </section>
 
         {relatedTours.length > 0 && <section className="bg-[var(--sand)]/60">
@@ -234,13 +265,13 @@ export default function TourShow({ tour, relatedTours }: Props) {
           </div>
         </section>}
       </main>
-      <Footer />
+      <div className="pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0"><Footer /></div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 shadow-[0_-8px_30px_rgba(16,24,45,0.12)] backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(16,24,45,0.12)] backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-2.5">
-          <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{tour.price > 0 ? "Starting from" : "Pricing"}</p><p className="truncate font-display text-lg font-bold text-[var(--ocean)]">{priceLabel}</p></div>
+          <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{groupLimit ? "Private group price" : tour.price > 0 ? "Starting from" : "Pricing"}</p><p className="truncate font-display text-lg font-bold text-[var(--ocean)]">{priceLabel}</p></div>
           <a href={getWhatsAppLink(bookingMessage, site)} target="_blank" rel="noopener noreferrer" aria-label="Ask about this tour on WhatsApp" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#25D366] text-white"><MessageCircle className="h-5 w-5" /></a>
-          <a href={requestHref} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] px-4 text-center text-xs font-bold leading-4 text-foreground">{usesTailoredQuote || isQuoteOnly || tour.price <= 0 ? "Request quote" : "Request to book"}</a>
+          <a href="#tour-booking" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] px-4 text-center text-xs font-bold leading-4 text-foreground">{tour.price > 0 ? "Book now" : "Request quote"}</a>
         </div>
       </div>
       <div className="hidden lg:block"><WhatsAppFloatingButton /></div>

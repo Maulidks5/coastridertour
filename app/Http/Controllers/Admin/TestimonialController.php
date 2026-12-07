@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Testimonial;
+use App\Models\Tour;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -45,6 +46,7 @@ class TestimonialController extends Controller
         $testimonial->update($validated + [
             'approved_at' => $validated['status'] === 'approved' ? ($testimonial->approved_at ?? now()) : null,
         ]);
+        $this->refreshTourRating($testimonial->tour_id);
 
         return back()->with('success', "Review {$testimonial->reference} updated.");
     }
@@ -52,14 +54,18 @@ class TestimonialController extends Controller
     public function destroy(Testimonial $testimonial): RedirectResponse
     {
         $reference = $testimonial->reference;
+        $tourId = $testimonial->tour_id;
         $testimonial->delete();
+        $this->refreshTourRating($tourId);
 
         return back()->with('success', "Review {$reference} archived.");
     }
 
     public function restore(string $reference): RedirectResponse
     {
-        Testimonial::onlyTrashed()->where('reference', $reference)->firstOrFail()->restore();
+        $testimonial = Testimonial::onlyTrashed()->where('reference', $reference)->firstOrFail();
+        $testimonial->restore();
+        $this->refreshTourRating($testimonial->tour_id);
 
         return back()->with('success', "Review {$reference} restored.");
     }
@@ -67,8 +73,18 @@ class TestimonialController extends Controller
     public function forceDestroy(Request $request, string $reference): RedirectResponse
     {
         abort_unless($request->user()?->role === 'super_admin', 403);
-        Testimonial::onlyTrashed()->where('reference', $reference)->firstOrFail()->forceDelete();
+        $testimonial = Testimonial::onlyTrashed()->where('reference', $reference)->firstOrFail();
+        $tourId = $testimonial->tour_id;
+        $testimonial->forceDelete();
+        $this->refreshTourRating($tourId);
 
         return back()->with('success', "Review {$reference} permanently deleted.");
+    }
+
+    private function refreshTourRating(?int $tourId): void
+    {
+        if (! $tourId || ! ($tour = Tour::query()->find($tourId))) return;
+        $reviews = Testimonial::query()->where('tour_id', $tourId)->where('status', 'approved');
+        $tour->update(['rating' => round((float) ($reviews->avg('rating') ?? 0), 1), 'reviews_count' => $reviews->count()]);
     }
 }

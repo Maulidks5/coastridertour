@@ -39,7 +39,7 @@ class StoreBookingRequest extends FormRequest
             'adults' => ['required', 'integer', 'min:1', 'max:30'],
             'children' => ['required', 'integer', 'min:0', 'max:20'],
             'children_ages' => ['array', 'size:'.$this->integer('children')],
-            'children_ages.*' => ['required', 'integer', 'min:0', 'max:12'],
+            'children_ages.*' => ['required', 'integer', 'min:0', 'max:11'],
             'pickup_zone' => ['required', Rule::in(['stone_town', 'north', 'south_east', 'east', 'other', 'not_sure'])],
             'hotel' => ['nullable', 'string', 'max:190'],
             'special_requests' => ['nullable', 'string', 'max:1500'],

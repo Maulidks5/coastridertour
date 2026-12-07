@@ -33,7 +33,7 @@ export default function InquiryShow({
     });
     const phone = inquiry.phone?.replace(/[^\d]/g, "") ?? "";
     const message = encodeURIComponent(
-        `Hello ${inquiry.name}, this is Coast Rider Tour regarding your ${inquiry.source === "safari" ? "safari planning request" : "message"} ${inquiry.reference}.`,
+        `Hello ${inquiry.name}, this is Coast Rider Tour Company Limited regarding your ${inquiry.source === "safari" ? "safari planning request" : "message"} ${inquiry.reference}.`,
     );
     function save(e: FormEvent) {
         e.preventDefault();

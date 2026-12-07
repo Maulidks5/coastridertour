@@ -50,7 +50,9 @@ class WebImageStorage
         }
 
         $path = trim($directory, '/').'/'.Str::uuid().'.webp';
-        Storage::disk('public')->put($path, $contents);
+        if (! Storage::disk('public')->put($path, $contents)) {
+            throw new RuntimeException('The uploaded image could not be saved.');
+        }
 
         return $path;
     }

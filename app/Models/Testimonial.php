@@ -10,7 +10,7 @@ class Testimonial extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['booking_id', 'reference', 'name', 'email', 'country', 'tour_name', 'rating', 'content', 'status', 'is_featured', 'approved_at'];
+    protected $fillable = ['booking_id', 'tour_id', 'reference', 'name', 'email', 'country', 'tour_name', 'rating', 'content', 'status', 'is_featured', 'approved_at'];
 
     protected function casts(): array
     {
@@ -25,5 +25,10 @@ class Testimonial extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    public function tour(): BelongsTo
+    {
+        return $this->belongsTo(Tour::class);
     }
 }

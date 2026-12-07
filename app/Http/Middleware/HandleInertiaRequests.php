@@ -62,18 +62,19 @@ class HandleInertiaRequests extends Middleware
                 ? ['newTransportRequests' => TransportRequest::query()->where('status', 'new')->count(), 'newMessages' => ContactInquiry::query()->where('status', 'new')->count()]
                 : ['newTransportRequests' => 0, 'newMessages' => 0],
             'site' => [
-                'name' => $settings['site_name'] ?? 'Coast Rider Tour Company Limited',
-                'tagline' => $settings['site_tagline'] ?? 'Tours, Safaris & Reliable Transport',
-                'footerDescription' => $settings['footer_description'] ?? '',
-                'seoTitle' => $settings['default_seo_title'] ?? 'Coast Rider Tour Company Limited',
-                'seoDescription' => $settings['default_seo_description'] ?? '',
-                'logoPath' => $settings['logo_path'] ?? '/brand/coast-rider-logo.png',
+                'name' => $settings['site_name'] ?? config('app.name'),
+                'tagline' => $settings['site_tagline'] ?? 'Explore. Experience. Remember.',
+                'footerDescription' => $settings['footer_description'] ?? 'Simple, memorable Zanzibar tours planned by a local team.',
+                'seoTitle' => $settings['default_seo_title'] ?? 'Coast Rider Tour Company Limited — Zanzibar Tours',
+                'seoDescription' => $settings['default_seo_description'] ?? 'Explore Zanzibar with simple, memorable tours planned by a trusted local team.',
+                'logoPath' => $settings['logo_path'] ?? '/brand/coast-rider-horizontal.png',
                 'ctaImagePath' => $settings['cta_image_path'] ?? '/images/experiences/cta-zanzibar.webp',
-                'phone' => $settings['phone'] ?? '+255 671 921 474',
-                'whatsappNumber' => $settings['whatsapp_number'] ?? '255671921474',
-                'whatsappMessage' => $settings['whatsapp_message'] ?? 'Hello Coast Rider Tour, I would like help planning my trip.',
-                'email' => $settings['email'] ?? 'info@coastridertour.com',
+                'phone' => $settings['phone'] ?? '',
+                'whatsappNumber' => $settings['whatsapp_number'] ?? '',
+                'whatsappMessage' => $settings['whatsapp_message'] ?? 'Hello Coast Rider Tour Company Limited, I would like help planning a Zanzibar tour.',
+                'email' => $settings['email'] ?? '',
                 'location' => $settings['location'] ?? 'Zanzibar, Tanzania',
+                'workingHours' => $settings['working_hours'] ?? '',
                 'social' => [
                     'facebook' => $settings['facebook_url'] ?? '',
                     'instagram' => $settings['instagram_url'] ?? '',
@@ -86,8 +87,8 @@ class HandleInertiaRequests extends Middleware
                 'categories' => Schema::hasTable('tour_categories')
                     ? TourCategory::query()
                         ->where('is_active', true)
-                        ->whereNotIn('slug', ['tanzania-safaris', 'kilimanjaro-treks'])
-                        ->whereHas('tours', fn ($query) => $query->published()->where('experience_type', '!=', 'safari'))
+                        ->where('slug', '!=', 'tanzania-safaris')
+                        ->whereHas('tours', fn ($query) => $query->published()->whereNotIn('experience_type', ['safari', 'kilimanjaro']))
                         ->withCount(['tours' => fn ($query) => $query->published()])
                         ->orderBy('sort_order')
                         ->limit(8)

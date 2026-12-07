@@ -42,7 +42,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'role' => ['required', Rule::in(array_keys($this->roles()))],
-            'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(6)->letters()->numbers()],
             'is_active' => ['required', 'boolean'],
         ]);
 
@@ -62,7 +62,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user)],
             'role' => ['required', Rule::in(array_keys($this->roles()))],
-            'password' => ['nullable', 'confirmed', Password::min(10)->letters()->numbers()],
+            'password' => ['nullable', 'confirmed', Password::min(6)->letters()->numbers()],
             'is_active' => ['required', 'boolean'],
         ]);
 

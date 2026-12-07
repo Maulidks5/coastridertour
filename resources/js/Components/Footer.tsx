@@ -1,69 +1,21 @@
-import { Link } from "./AppLink";
 import { LockKeyhole, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Link } from "./AppLink";
 import { getWhatsAppLink, useSiteConfig } from "@/config/site";
-import { SocialLinks } from "@/Components/SocialLinks";
 
 export function Footer() {
-  const site = useSiteConfig();
-  const quickLinks = [
-    { label: "Zanzibar Tours", to: "/tours" },
-    { label: "Tanzania Safaris", to: "/safaris" },
-    { label: "Private Transport", to: "/transport" },
-    { label: "About", to: "/about" },
-    { label: "Contact", to: "/contact" },
-  ];
-
-  return (
-    <footer className="bg-[oklch(0.20_0.04_240)] text-white">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 md:grid-cols-[minmax(0,1.35fr)_minmax(10rem,0.65fr)_minmax(14rem,0.9fr)] lg:px-8">
-        <div>
-          <img
-            src={site.logoPath}
-            alt={site.name}
-            loading="lazy"
-            decoding="async"
-            className="h-16 max-w-full rounded-lg bg-white p-1.5 object-contain"
-          />
-          <p className="mt-3 text-sm text-white/70 leading-relaxed">
-            {site.footerDescription}
-          </p>
-          <div className="mt-5"><SocialLinks compact /></div>
+    const site = useSiteConfig();
+    return <footer className="bg-[var(--ocean)] text-white">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:px-8">
+            <div><img src={site.logoPath} alt={site.name} className="h-16 rounded-lg bg-white px-3 py-2 object-contain" /><p className="mt-4 max-w-md text-sm leading-7 text-white/65">{site.footerDescription}</p><div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold text-white/75"><Link to="/tours">Tours</Link><Link to="/safaris">Safaris</Link><Link to="/kilimanjaro">Kilimanjaro</Link><Link to="/transfers">Transfers</Link><Link to="/about">About</Link><Link to="/contact">Contact</Link></div></div>
+            <div className="md:justify-self-end"><h3 className="text-lg font-bold">Talk to us</h3><div className="mt-4 grid gap-3 text-sm text-white/70">{site.phone && <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="flex items-center gap-3 transition hover:text-white"><Phone className="h-4 w-4 text-[var(--blue-on-dark)]" />{site.phone}</a>}{site.email && <a href={`mailto:${site.email}`} className="flex items-center gap-3 transition hover:text-white"><Mail className="h-4 w-4 text-[var(--blue-on-dark)]" />{site.email}</a>}<span className="flex items-center gap-3"><MapPin className="h-4 w-4 text-[var(--blue-on-dark)]" />{site.location}</span><a href={getWhatsAppLink(undefined, site)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-primary px-5 py-3 font-bold text-white"><MessageCircle className="h-4 w-4" /> {site.whatsappNumber ? "WhatsApp us" : "Contact us"}</a></div></div>
         </div>
-
-        <div>
-          <h4 className="font-semibold text-sm uppercase tracking-widest text-[var(--gold)]">Quick Links</h4>
-          <ul className="mt-4 space-y-2 text-sm text-white/80">
-            {quickLinks.map((link) => (
-              <li key={link.label}><Link to={link.to} className="hover:text-[var(--gold)] transition">{link.label}</Link></li>
-            ))}
-          </ul>
+        <div className="border-t border-white/10 px-4 py-5 text-xs text-white/45">
+            <div className="mx-auto flex max-w-7xl items-center justify-center gap-3 sm:justify-between">
+                <span>© {new Date().getFullYear()} Coast Rider Tour Company Limited. All rights reserved.</span>
+                <Link to="/admin/login" target="_blank" rel="noopener noreferrer" aria-label="Open admin login in a new tab" title="Admin login" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/50 transition hover:border-[var(--turquoise)] hover:text-[var(--blue-on-dark)] focus:outline-none focus:ring-2 focus:ring-[var(--turquoise)]">
+                    <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+            </div>
         </div>
-
-        <div>
-          <h4 className="font-semibold text-sm uppercase tracking-widest text-[var(--gold)]">Contact</h4>
-          <ul className="mt-4 space-y-3 text-sm text-white/80">
-            <li><a href={`tel:${site.phone.replace(/\s/g, "")}`} className="flex items-start gap-2 transition hover:text-[var(--gold)]"><Phone className="mt-0.5 h-4 w-4 shrink-0" /> {site.phone}</a></li>
-            <li><a href={getWhatsAppLink(undefined, site)} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 transition hover:text-[var(--gold)]"><MessageCircle className="mt-0.5 h-4 w-4 shrink-0" /> WhatsApp support</a></li>
-            <li><a href={`mailto:${site.email}`} className="flex items-start gap-2 transition hover:text-[var(--gold)]"><Mail className="mt-0.5 h-4 w-4 shrink-0" /> {site.email}</a></li>
-            <li className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 shrink-0" /> {site.location}</li>
-          </ul>
-        </div>
-      </div>
-      <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-center text-xs text-white/60 sm:px-6 lg:flex-row lg:text-left lg:px-8">
-          <p>© {new Date().getFullYear()} {site.name}. All rights reserved.</p>
-          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 md:justify-end">{[{label:"Privacy",to:"/privacy-policy"},{label:"Terms",to:"/terms-and-conditions"},{label:"Booking policy",to:"/booking-cancellation-policy"}].map(link=><Link key={link.to} to={link.to} className="transition hover:text-[var(--gold)]">{link.label}</Link>)}</div>
-          <div className="flex items-center gap-3">
-            <a href="https://www.myt.co.tz" target="_blank" rel="noopener noreferrer" className="transition hover:text-[var(--gold)]">
-              Designed by <span className="font-semibold text-white/80">MYT</span>
-            </a>
-            <span className="h-3 w-px bg-white/20" aria-hidden="true" />
-            <a href="/admin/login" target="_blank" rel="noopener noreferrer" aria-label="Admin login" title="Admin login" className="inline-flex items-center transition hover:text-[var(--gold)]">
-              <LockKeyhole className="h-3.5 w-3.5" />
-            </a>
-          </div>
-        </div>
-      </div>
-    </footer>
-  );
+    </footer>;
 }

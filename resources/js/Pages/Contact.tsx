@@ -1,8 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Head, Link, useForm } from "@inertiajs/react";
+import { Head, useForm } from "@inertiajs/react";
 import {
-    Binoculars,
-    CarFront,
     Check,
     Clock3,
     Copy,
@@ -19,6 +17,8 @@ import { getWhatsAppLink, useSiteConfig } from "@/config/site";
 import { SocialLinks } from "@/Components/SocialLinks";
 
 type Props = {
+    quoteSubject?: string | null;
+    quoteTopic?: "tour" | "safari";
     content: { eyebrow: string; title: string; description: string };
     submittedInquiry: {
         reference: string;
@@ -27,7 +27,7 @@ type Props = {
     } | null;
 };
 
-export default function Contact({ content, submittedInquiry }: Props) {
+export default function Contact({ content, submittedInquiry, quoteSubject, quoteTopic = "tour" }: Props) {
     const site = useSiteConfig();
     const [copied, setCopied] = useState(false);
     const form = useForm({
@@ -35,19 +35,20 @@ export default function Contact({ content, submittedInquiry }: Props) {
         email: "",
         phone: "",
         preferred_contact: "email",
-        topic: "tour",
-        subject: "",
+        topic: quoteTopic as string,
+        subject: quoteSubject ?? "",
         message: "",
         consent: false,
         website: "",
     });
     useEffect(() => {
         try {
-            const saved = localStorage.getItem("coast-rider-contact-draft");
+            const saved = localStorage.getItem("assad-wings-contact-draft");
             if (saved)
                 form.setData({
                     ...form.data,
                     ...JSON.parse(saved),
+                    ...(quoteSubject ? { subject: quoteSubject, topic: quoteTopic } : {}),
                     consent: false,
                     website: "",
                 });
@@ -55,10 +56,10 @@ export default function Contact({ content, submittedInquiry }: Props) {
     }, []);
     useEffect(() => {
         if (submittedInquiry)
-            localStorage.removeItem("coast-rider-contact-draft");
+            localStorage.removeItem("assad-wings-contact-draft");
         else
             localStorage.setItem(
-                "coast-rider-contact-draft",
+                "assad-wings-contact-draft",
                 JSON.stringify({ ...form.data, consent: false, website: "" }),
             );
     }, [form.data, submittedInquiry]);
@@ -92,89 +93,42 @@ export default function Contact({ content, submittedInquiry }: Props) {
                     </div>
                 </section>
 
-                <section className="border-b border-border bg-white">
-                    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-                        <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-[var(--turquoise)]">
-                            Choose the quickest route
-                        </p>
-                        <div className="mt-5 grid gap-4 md:grid-cols-3">
-                            <Link
-                                href="/tours"
-                                className="flex items-center gap-4 rounded-2xl border border-border p-5 transition hover:border-[var(--turquoise)] hover:shadow-sm"
-                            >
-                                <Binoculars className="h-6 w-6 shrink-0 text-[var(--ocean)]" />
-                                <span>
-                                    <strong className="block">Choose a tour</strong>
-                                    <span className="text-xs text-muted-foreground">See prices and available experiences</span>
-                                </span>
-                            </Link>
-                            <Link
-                                href="/safaris#plan-safari"
-                                className="flex items-center gap-4 rounded-2xl border border-border p-5 transition hover:border-[var(--turquoise)] hover:shadow-sm"
-                            >
-                                <MapPin className="h-6 w-6 shrink-0 text-[var(--ocean)]" />
-                                <span>
-                                    <strong className="block">Plan a safari</strong>
-                                    <span className="text-xs text-muted-foreground">Tell us your parks, dates and style</span>
-                                </span>
-                            </Link>
-                            <Link
-                                href="/transport#request"
-                                className="flex items-center gap-4 rounded-2xl border border-border p-5 transition hover:border-[var(--turquoise)] hover:shadow-sm"
-                            >
-                                <CarFront className="h-6 w-6 shrink-0 text-[var(--ocean)]" />
-                                <span>
-                                    <strong className="block">Request transport</strong>
-                                    <span className="text-xs text-muted-foreground">Get a route and vehicle estimate</span>
-                                </span>
-                            </Link>
-                        </div>
-                    </div>
-                </section>
-
                 <section className="mx-auto grid max-w-7xl items-start gap-8 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[22rem_minmax(0,1fr)] lg:px-8">
                     <aside className="space-y-4 lg:sticky lg:top-28">
-                        <ContactCard
+                        {site.whatsappNumber && <ContactCard
                             icon={MessageCircle}
                             label="WhatsApp"
-                            value={site.phone}
+                            value={`+${site.whatsappNumber}`}
                             href={getWhatsAppLink(
-                                "Hello Coast Rider Tour, I would like help planning a trip.",
+                                "Hello Coast Rider Tour Company Limited, I would like help planning a Zanzibar tour.",
                                 site,
                             )}
                             accent
-                        />
-                        <ContactCard
+                        />}
+                        {site.phone && <ContactCard
                             icon={Phone}
                             label="Call us"
                             value={site.phone}
                             href={`tel:${site.phone.replace(/\s/g, "")}`}
-                        />
-                        <ContactCard
+                        />}
+                        {site.email && <ContactCard
                             icon={Mail}
-                            label="Email"
+                            label="Email us"
                             value={site.email}
                             href={`mailto:${site.email}`}
-                        />
+                        />}
                         <ContactCard
                             icon={MapPin}
                             label="Location"
                             value={site.location}
                         />
-                        <div className="rounded-2xl border border-border bg-card p-5">
-                            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                Follow Coast Rider Tour
-                            </p>
-                            <SocialLinks light />
-                        </div>
                         <div className="rounded-2xl bg-[var(--ocean)] p-5 text-white">
                             <Clock3 className="h-5 w-5 text-[var(--gold)]" />
                             <p className="mt-3 font-bold">
                                 Quick local support
                             </p>
                             <p className="mt-1 text-xs leading-5 text-white/65">
-                                For the fastest response, contact our team
-                                directly on WhatsApp.
+                                {site.whatsappNumber ? "For the fastest response, contact our team directly on WhatsApp." : "Use the enquiry form to tell us about the trip you have in mind."}
                             </p>
                         </div>
                     </aside>
@@ -234,7 +188,7 @@ export default function Contact({ content, submittedInquiry }: Props) {
                                 {submittedInquiry.phone && (
                                     <a
                                         href={getWhatsAppLink(
-                                            `Hello Coast Rider Tour, I submitted message ${submittedInquiry.reference}.`,
+                                            `Hello Coast Rider Tour Company Limited, I submitted message ${submittedInquiry.reference}.`,
                                             site,
                                         )}
                                         target="_blank"
@@ -314,14 +268,11 @@ export default function Contact({ content, submittedInquiry }: Props) {
                                     />
                                 </Field>
                                 <Field
-                                    label={`Email (${form.data.preferred_contact === "email" ? "required" : "optional"})`}
+                                    label="Email address"
                                     error={form.errors.email}
                                 >
                                     <input
-                                        required={
-                                            form.data.preferred_contact ===
-                                            "email"
-                                        }
+                                        required
                                         type="email"
                                         autoComplete="email"
                                         value={form.data.email}
@@ -464,11 +415,6 @@ export default function Contact({ content, submittedInquiry }: Props) {
                                     ? "Sending message…"
                                     : "Send message"}
                             </button>
-                            <p className="text-center text-xs leading-5 text-muted-foreground">
-                                No payment is requested through this form. We
-                                will first confirm availability, inclusions and
-                                the final price.
-                            </p>
                         </form>
                     </section>
                 </section>
