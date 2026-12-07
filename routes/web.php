@@ -53,6 +53,7 @@ Route::get('/tours/{tour}', [TourController::class, 'show'])->name('tours.show')
 Route::get('/safaris/{tour}', [TourController::class, 'showSafari'])->name('safaris.show');
 Route::get('/transfers', [TransportController::class, 'index'])->name('transport.index');
 Route::post('/transfers', [TransportController::class, 'store'])->middleware('throttle:8,1')->name('transport.store');
+Route::post('/transfers/rentals', [TransportController::class, 'storeRental'])->middleware('throttle:8,1')->name('transport.rentals.store');
 Route::get('/transfer-booking/{transportRequest}/success', [TransportController::class, 'success'])->middleware('signed')->name('transport.success');
 Route::get('/transfer-booking/{transportRequest}/voucher', TransportVoucherController::class)->middleware(['signed', 'throttle:20,1'])->name('transport.voucher');
 
@@ -116,6 +117,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.sess
     Route::patch('/transport-requests/{reference}/restore', [AdminTransportRequestController::class, 'restore'])->name('transport-requests.restore');
     Route::delete('/transport-requests/{reference}/force', [AdminTransportRequestController::class, 'forceDestroy'])->name('transport-requests.force-destroy');
     Route::get('/transport-routes', [AdminTransportRouteController::class, 'index'])->name('transport-routes.index');
+    Route::post('/rental-vehicles/{rentalVehicle}', [AdminTransportRouteController::class, 'updateRental'])->name('rental-vehicles.update');
     Route::post('/transport-routes', [AdminTransportRouteController::class, 'store'])->name('transport-routes.store');
     Route::patch('/transport-routes/{transportRoute}', [AdminTransportRouteController::class, 'update'])->name('transport-routes.update');
     Route::delete('/transport-routes/{transportRoute}', [AdminTransportRouteController::class, 'destroy'])->name('transport-routes.destroy');

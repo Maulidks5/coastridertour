@@ -19,7 +19,9 @@ class TransportConfirmationMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: "Transfer confirmed — {$this->booking->reference}");
+        $service = $this->booking->isRental() ? 'Car hire' : 'Transfer';
+
+        return new Envelope(subject: "{$service} confirmed — {$this->booking->reference}");
     }
 
     public function content(): Content

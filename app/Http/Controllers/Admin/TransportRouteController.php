@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\RentalVehicle;
 use App\Models\TransportRoute;
+use App\Support\WebImageStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,7 +15,31 @@ class TransportRouteController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('Admin/Transport/Routes', ['routes' => TransportRoute::query()->orderBy('sort_order')->orderBy('pickup_location')->get()->map(fn ($route) => $this->data($route))]);
+        return Inertia::render('Admin/Transport/Routes', [
+            'routes' => TransportRoute::query()->orderBy('sort_order')->orderBy('pickup_location')->get()->map(fn ($route) => $this->data($route)),
+            'rentalVehicles' => RentalVehicle::query()->orderBy('id')->get()->map(fn (RentalVehicle $vehicle) => $vehicle->card()),
+        ]);
+    }
+
+    public function updateRental(Request $request, RentalVehicle $rentalVehicle, WebImageStorage $images): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'passengers' => ['required', 'integer', 'between:1,100'],
+            'currency' => ['required', 'in:USD,TZS,EUR,GBP'],
+            'self_drive_rate' => ['present', 'nullable', 'numeric', 'decimal:0,2', 'between:0.01,999999.99'],
+            'with_driver_rate' => ['present', 'nullable', 'numeric', 'decimal:0,2', 'between:0.01,999999.99'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
+        ]);
+
+        unset($data['image']);
+        if ($request->hasFile('image')) {
+            $data['image_path'] = '/storage/'.$images->store($request->file('image'), 'rentals');
+        }
+
+        $rentalVehicle->update($data);
+
+        return back()->with('success', 'Rental vehicle and daily rates updated.');
     }
 
     public function store(Request $request): RedirectResponse

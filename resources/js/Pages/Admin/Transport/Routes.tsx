@@ -3,16 +3,19 @@ import { router, useForm } from "@inertiajs/react";
 import { CarFront, ChevronDown, ChevronUp, Plus, Save, Trash2 } from "lucide-react";
 import { AdminLayout } from "@/Components/AdminLayout";
 import { AdminEmptyState, AdminPageHeader } from "@/Components/AdminUi";
+import { AdminRentalVehicles } from "@/Components/AdminRentalVehicles";
+import { type RentalVehicle } from "@/Components/CarRental";
 
 type RoutePrice = { id:number; pickupLocation:string; destination:string; currency:string; sedanPrice:number|null; suvMinivanPrice:number|null; vanPrice:number|null; minibusPrice:number|null; returnDiscountPercent:number; nightSurcharge:number; nightStart:string; nightEnd:string; childSeatFee:number; isBidirectional:boolean; isActive:boolean; sortOrder:number };
 type FormData = { pickup_location:string; destination:string; currency:string; sedan_price:number|string; suv_minivan_price:number|string; van_price:number|string; minibus_price:number|string; return_discount_percent:number; night_surcharge:number; night_start:string; night_end:string; child_seat_fee:number; is_bidirectional:boolean; is_active:boolean; sort_order:number };
 const blank=(order:number):FormData=>({pickup_location:"Airport / Seaport",destination:"",currency:"USD",sedan_price:"",suv_minivan_price:"",van_price:"",minibus_price:"",return_discount_percent:10,night_surcharge:10,night_start:"22:00",night_end:"06:00",child_seat_fee:5,is_bidirectional:true,is_active:true,sort_order:order});
 
-export default function TransportRoutes({routes}:{routes:RoutePrice[]}){
+export default function TransportRoutes({routes,rentalVehicles}:{routes:RoutePrice[];rentalVehicles:RentalVehicle[]}){
  const [show,setShow]=useState(false); const create=useForm<FormData>(blank(routes.length+1));
  const submit=(e:FormEvent)=>{e.preventDefault();create.post('/admin/transport-routes',{preserveScroll:true,onSuccess:()=>{create.reset();setShow(false)}})};
  return <AdminLayout title="Transport prices">
   <AdminPageHeader eyebrow="Transport management" title="Routes & fixed prices" description="Set clear per-vehicle prices. Routes without a price remain available as custom quote requests." actions={<button onClick={()=>setShow(!show)} className="inline-flex items-center gap-2 rounded-xl bg-[var(--ocean)] px-4 py-3 text-sm font-bold text-white"><Plus className="h-4 w-4"/>Add route</button>}/>
+  <AdminRentalVehicles vehicles={rentalVehicles} />
   <div className="mt-6 overflow-hidden rounded-3xl border border-cyan-100 bg-gradient-to-r from-cyan-50 to-white p-5 shadow-[var(--shadow-card)]"><p className="text-xs font-bold uppercase tracking-[.18em] text-[var(--turquoise)]">Automatic pricing</p><p className="mt-1 text-sm leading-6 text-slate-600"><strong className="text-[var(--ocean)]">One-way</strong> uses the chosen vehicle price. <strong className="text-[var(--ocean)]">Return</strong> is two journeys minus the route discount. Night and child-seat fees are calculated automatically.</p></div>
   {show&&<RouteForm form={create} onSubmit={submit} submitLabel="Add route"/>}
   <div className="mt-6 grid gap-3">{routes.map(route=><RouteEditor key={route.id} route={route}/>)}{!routes.length&&<div className="rounded-2xl border bg-white"><AdminEmptyState icon={CarFront} title="No priced routes" description="Add a route to show instant transport prices."/></div>}</div>

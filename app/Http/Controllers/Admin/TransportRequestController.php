@@ -87,6 +87,7 @@ class TransportRequestController extends Controller
                 'phone' => $transportRequest->phone, 'email' => $transportRequest->email,
                 'serviceType' => str($transportRequest->service_type)->replace('-', ' ')->title()->toString(),
                 'tripType' => str($transportRequest->trip_type)->replace('-', ' ')->title()->toString(),
+                'rentalMode' => $transportRequest->rentalModeLabel(),
                 'hireDuration' => $transportRequest->hire_duration ? str($transportRequest->hire_duration)->replace('-', ' ')->title()->toString() : null,
                 'pickup' => $transportRequest->pickup_location, 'destination' => $transportRequest->destination,
                 'travelDate' => $transportRequest->travel_date->format('F j, Y'),

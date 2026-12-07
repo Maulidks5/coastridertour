@@ -24,6 +24,8 @@ class TransportVoucher
 
     public function filename(TransportRequest $booking): string
     {
-        return "Coast-Rider-Transfer-Voucher-{$booking->reference}.pdf";
+        $service = $booking->isRental() ? 'Car-Hire' : 'Transfer';
+
+        return "Coast-Rider-{$service}-Voucher-{$booking->reference}.pdf";
     }
 }

@@ -25,4 +25,14 @@ class TransportRequest extends Model
     {
         return 'reference';
     }
+
+    public function isRental(): bool
+    {
+        return $this->service_type === 'car-rental';
+    }
+
+    public function rentalModeLabel(): ?string
+    {
+        return $this->isRental() ? ($this->trip_type === 'self-drive' ? 'Self-drive' : 'With driver') : null;
+    }
 }

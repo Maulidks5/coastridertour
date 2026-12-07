@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\RentalVehicle;
 use App\Models\Tour;
 use App\Models\TransportRequest;
 use App\Models\TransportRoute;
@@ -9,8 +10,10 @@ use App\Mail\NewWebsiteSubmission;
 use App\Support\SendsSubmissionEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +24,8 @@ class TransportController extends Controller
     {
         return Inertia::render('Transport', [
             'submittedRequest' => session('transport_request'),
+            'submittedRental' => session('rental_request'),
+            'rentalVehicles' => RentalVehicle::query()->orderBy('id')->get()->map(fn (RentalVehicle $vehicle) => $vehicle->card()),
             'tourDestinations' => Tour::query()
                 ->published()
                 ->orderBy('sort_order')
@@ -102,6 +107,86 @@ class TransportController extends Controller
             ]);
     }
 
+    public function storeRental(Request $request): RedirectResponse
+    {
+        $data = $request->validateWithBag('rental', [
+            'vehicle_id' => ['required', 'integer', 'exists:rental_vehicles,id'],
+            'trip_type' => ['required', 'in:self-drive,with-driver'],
+            'pickup_location' => ['required', 'string', 'max:190'],
+            'destination' => ['required', 'string', 'max:190'],
+            'travel_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'pickup_time' => ['required', 'date_format:H:i'],
+            'return_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:travel_date'],
+            'return_time' => ['required', 'date_format:H:i'],
+            'passengers' => ['required', 'integer', 'min:1'],
+            'luggage' => ['required', 'integer', 'between:0,100'],
+            'full_name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'min:7', 'max:40', 'regex:/^[0-9+()\\-\\s]+$/'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'consent' => ['accepted'],
+            'website' => ['nullable', 'max:0'],
+        ]);
+
+        $vehicle = RentalVehicle::query()->findOrFail($data['vehicle_id']);
+        $pickup = Carbon::createFromFormat('Y-m-d H:i', $data['travel_date'].' '.$data['pickup_time'], 'Africa/Dar_es_Salaam');
+        $return = Carbon::createFromFormat('Y-m-d H:i', $data['return_date'].' '.$data['return_time'], 'Africa/Dar_es_Salaam');
+
+        if ($return->lessThanOrEqualTo($pickup)) {
+            throw ValidationException::withMessages(['return_time' => 'Return must be after pickup.'])->errorBag('rental');
+        }
+        if ($data['passengers'] > $vehicle->passengers) {
+            throw ValidationException::withMessages(['passengers' => 'Choose a vehicle with enough passenger seats.'])->errorBag('rental');
+        }
+
+        $days = (int) ceil($pickup->diffInSeconds($return) / 86400);
+        $rate = $vehicle->rateFor($data['trip_type']);
+        $amount = $rate === null ? null : round($days * $rate, 2);
+        if ($amount !== null && $amount > 99999999.99) {
+            throw ValidationException::withMessages(['return_date' => 'Please contact us for a quote for these dates.'])->errorBag('rental');
+        }
+
+        unset($data['vehicle_id'], $data['consent'], $data['website']);
+        $rental = TransportRequest::query()->create($data + [
+            'reference' => 'TRN-'.now()->format('ymd').'-'.Str::upper(Str::random(5)),
+            'service_type' => 'car-rental',
+            'vehicle_category' => $vehicle->category,
+            'vehicle_type' => $vehicle->name,
+            'vehicle_capacity' => $vehicle->passengers,
+            'estimated_price' => $amount,
+            'estimated_currency' => $amount !== null ? $vehicle->currency : null,
+            'price_breakdown' => ['rental_days' => $days, 'daily_rate' => $rate, 'rental_mode' => $data['trip_type']],
+            'quote_amount' => $amount,
+            'quote_currency' => $vehicle->currency,
+            'quote_inclusions' => $data['trip_type'] === 'with-driver' ? 'Vehicle, driver and free Wi-Fi' : 'Vehicle and free Wi-Fi',
+        ]);
+
+        $this->sendSubmissionEmail(new NewWebsiteSubmission(
+            heading: 'New Car Hire Request',
+            reference: $rental->reference,
+            details: [
+                'Customer' => $rental->full_name, 'Email' => $rental->email, 'Phone / WhatsApp' => $rental->phone,
+                'Vehicle' => $vehicle->name, 'Hire option' => $rental->rentalModeLabel(),
+                'Pickup' => $rental->pickup_location.' · '.$data['travel_date'].' '.$data['pickup_time'],
+                'Return' => $rental->destination.' · '.$data['return_date'].' '.$data['return_time'],
+                'Rental days' => $days, 'Passengers' => $rental->passengers, 'Luggage' => $rental->luggage,
+                'Estimated total' => $amount === null ? 'Quote required' : $vehicle->currency.' '.number_format($amount, 2),
+                'Notes' => $rental->notes,
+            ],
+            replyToAddress: $rental->email,
+            replyToName: $rental->full_name,
+        ));
+
+        return redirect()->route('transport.index', [], 303)->with('rental_request', [
+            'reference' => $rental->reference,
+            'vehicle' => $vehicle->name,
+            'mode' => $rental->rentalModeLabel(),
+            'days' => $days,
+            'price' => $amount,
+            'currency' => $vehicle->currency,
+        ]);
+    }
+
     public function success(TransportRequest $transportRequest): Response
     {
         abort_unless(in_array($transportRequest->status, ['confirmed', 'completed'], true)
@@ -114,9 +199,11 @@ class TransportController extends Controller
                 'travelDate' => $transportRequest->travel_date->format('F j, Y'),
                 'pickupTime' => $transportRequest->pickup_time ? substr($transportRequest->pickup_time, 0, 5) : null,
                 'returnDate' => $transportRequest->return_date?->format('F j, Y'),
+                'returnTime' => $transportRequest->return_time ? substr($transportRequest->return_time, 0, 5) : null,
+                'rentalMode' => $transportRequest->rentalModeLabel(),
                 'passengers' => $transportRequest->passengers,
                 'luggage' => $transportRequest->luggage,
-                'vehicle' => str($transportRequest->vehicle_category)->replace('-', ' ')->title()->toString(),
+                'vehicle' => $transportRequest->isRental() ? $transportRequest->vehicle_type : str($transportRequest->vehicle_category)->replace('-', ' ')->title()->toString(),
                 'price' => (float) ($transportRequest->quote_amount ?? $transportRequest->estimated_price),
                 'currency' => $transportRequest->quote_currency ?? $transportRequest->estimated_currency ?? 'USD',
                 'voucherUrl' => URL::temporarySignedRoute('transport.voucher', now()->addMonths(6), ['transportRequest' => $transportRequest]),
