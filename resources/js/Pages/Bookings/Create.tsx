@@ -3,6 +3,7 @@ import { FormEvent, useMemo } from "react";
 import { Head, Link, useForm } from "@inertiajs/react";
 import { Clock, MapPin, MessageCircle, ShieldCheck } from "lucide-react";
 import { Footer } from "@/Components/Footer";
+import { GuestCountField } from "@/Components/GuestCountField";
 import { Navbar } from "@/Components/Navbar";
 import { getWhatsAppLink, useSiteConfig } from "@/config/site";
 import type { TourPricing } from "@/types/tour";
@@ -52,10 +53,12 @@ export default function BookingCreate({ tour }: Props) {
         return tier.price + (tour.pricing.privateChildSupplement ?? 0) * data.children;
     }, [data.adults, data.children, data.children_ages, data.booking_type, rates, tour]);
 
-    function updateChildren(value:number) {
-        const count = Math.max(0, Math.min(20, value));
-        setData("children", count);
-        setData("children_ages", Array.from({ length: count }, (_, i) => data.children_ages[i] ?? 6));
+    function updateChildren(count: number) {
+        setData((current) => ({
+            ...current,
+            children: count,
+            children_ages: Array.from({ length: count }, (_, i) => current.children_ages[i] ?? 6),
+        }));
     }
     function submit(event:FormEvent) { event.preventDefault(); post("/bookings", { preserveScroll:true }); }
 
@@ -77,10 +80,12 @@ export default function BookingCreate({ tour }: Props) {
                         {tour.pricing.sharedAvailable && tour.pricing.privateAvailable && <div className="grid grid-cols-2 gap-3">
                             {(["shared","private"] as const).map(type=><button key={type} type="button" onClick={()=>setData("booking_type",type)} className={`rounded-xl border p-3 text-left ${data.booking_type===type?"border-[var(--ocean)] bg-cyan-50":"border-slate-200"}`}><strong className="block text-sm">{type==="shared"?"Shared tour":"Private tour"}</strong><span className="text-xs text-slate-500">{type==="shared"?"Price per person":"Only your group"}</span></button>)}
                         </div>}
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <Field label="Travel date" error={errors.travel_date}><input type="date" min={today} required value={data.travel_date} onChange={e=>setData("travel_date",e.target.value)} className={input} /></Field>
-                            <Field label="Adults" error={errors.adults}><input type="number" min="1" max="30" required value={data.adults} onChange={e=>setData("adults",Math.min(30, Math.max(1, Math.trunc(Number(e.target.value)))))} className={input} /></Field>
-                            <Field label="Children" error={errors.children}><input type="number" min="0" max="20" value={data.children} onChange={e=>updateChildren(Number(e.target.value))} className={input} /></Field>
+                        <div className="grid items-start gap-4 min-[420px]:grid-cols-2">
+                            <div className="min-[420px]:col-span-2">
+                                <Field label="Travel date" error={errors.travel_date}><input type="date" min={today} required value={data.travel_date} onChange={e=>setData("travel_date",e.target.value)} className={input} /></Field>
+                            </div>
+                            <GuestCountField label="Adults" min={1} max={30} value={data.adults} onChange={(value) => setData("adults", value)} error={errors.adults} />
+                            <GuestCountField label="Children" min={0} max={20} value={data.children} onChange={updateChildren} error={errors.children} />
                         </div>
                         {data.children > 0 && <Field label="Children's ages" error={errors.children_ages}><div className="flex flex-wrap gap-2">{data.children_ages.map((age,i)=><select key={i} value={age} onChange={e=>{const ages=[...data.children_ages];ages[i]=Number(e.target.value);setData("children_ages",ages)}} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">{Array.from({length:12},(_,n)=><option key={n} value={n}>Child {i+1}: {n}</option>)}</select>)}</div><p className="mt-2 text-xs text-slate-400">{rates ? "Infant rates apply at ages 0–2 and child rates at ages 3–11." : "Ages 0–3 are free. Child price applies from 4–11 years; guests aged 12+ are counted as adults."}</p></Field>}
                         <div className="grid gap-4 sm:grid-cols-2">

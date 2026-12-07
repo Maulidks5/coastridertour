@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Head, Link } from "@inertiajs/react";
 import { Check, ChevronLeft, ChevronRight, Clock, Images, MapPin, MessageCircle, ShieldCheck, Star, X } from "lucide-react";
 import { Footer } from "@/Components/Footer";
+import { GuestCountField } from "@/Components/GuestCountField";
 import { Navbar } from "@/Components/Navbar";
 import { SectionHeading } from "@/Components/SectionHeading";
 import { TourCard } from "@/Components/TourCard";
@@ -156,13 +157,12 @@ export default function TourShow({ tour, relatedTours }: Props) {
               <div className="my-6 h-px bg-border" />
               <div className="grid gap-4">
                 <label className="grid gap-1.5 text-xs font-bold text-slate-600">Travel date<input type="date" min={new Date().toISOString().split("T")[0]} value={bookingDate} onChange={event=>setBookingDate(event.target.value)} className="min-w-0 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base font-normal outline-none focus:border-[var(--turquoise)] lg:text-sm" /></label>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="grid gap-1.5 text-xs font-bold text-slate-600">Adults<input type="number" min="1" max="30" value={adults} onChange={event=>setAdults(Math.min(30, Math.max(1, Math.trunc(Number(event.target.value)))))} className="min-w-0 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base font-normal outline-none focus:border-[var(--turquoise)] lg:text-sm" /></label>
-                  <label className="grid gap-1.5 text-xs font-bold text-slate-600">Children<input type="number" min="0" max="20" value={children} onChange={event => {
-                    const count = Math.min(20, Math.max(0, Math.trunc(Number(event.target.value))));
+                <div className="grid gap-3 min-[420px]:grid-cols-2">
+                  <GuestCountField label="Adults" min={1} max={30} value={adults} onChange={setAdults} />
+                  <GuestCountField label="Children" min={0} max={20} value={children} onChange={(count) => {
                     setChildren(count);
-                    setAges(Array.from({ length: count }, (_, index) => ages[index] ?? 6));
-                  }} className="min-w-0 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base font-normal outline-none focus:border-[var(--turquoise)] lg:text-sm" /></label>
+                    setAges((current) => Array.from({ length: count }, (_, index) => current[index] ?? 6));
+                  }} />
                 </div>
               </div>
               {rates && ages.length > 0 && <div className="mt-4 grid grid-cols-2 gap-3">

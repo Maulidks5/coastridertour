@@ -3,6 +3,7 @@ import { Head, Link, useForm } from "@inertiajs/react";
 import { ArrowLeft, MessageCircle, ShieldCheck } from "lucide-react";
 import { Navbar } from "@/Components/Navbar";
 import { Footer } from "@/Components/Footer";
+import { GuestCountField } from "@/Components/GuestCountField";
 import { getWhatsAppLink, useSiteConfig } from "@/config/site";
 
 type Tour = { slug:string; title:string; duration:string; days:number; location:string; price:number; groupPrice:number|null; childPrice:number; currency:string; image:string; parks:string[] };
@@ -10,7 +11,7 @@ type Props = { tour:Tour; defaults:{date:string; adults:number; children:number}
 
 export default function SafariRequest({tour,defaults}:Props){
   const site=useSiteConfig();
-  const form=useForm({tour_slug:tour.slug,name:"",preferred_contact:"whatsapp",email:"",whatsapp:"",start_date:defaults.date,days:tour.days,adults:defaults.adults,children:defaults.children,parks:tour.parks,accommodation:"Not sure",arrival_point:"Zanzibar",budget:"",notes:"",consent:false,website:""});
+  const form=useForm({tour_slug:tour.slug,name:"",preferred_contact:"whatsapp",email:"",whatsapp:"",start_date:defaults.date,days:tour.days,adults:Math.min(30, defaults.adults),children:Math.min(20, defaults.children),parks:tour.parks,accommodation:"Not sure",arrival_point:"Zanzibar",budget:"",notes:"",consent:false,website:""});
   const payingGuests=form.data.adults+form.data.children;
   const adultPrice=payingGuests>=6&&tour.groupPrice!==null?tour.groupPrice:tour.price;
   const total=adultPrice*form.data.adults+tour.childPrice*form.data.children;
@@ -27,8 +28,8 @@ export default function SafariRequest({tour,defaults}:Props){
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <Field label="Start date" error={form.errors.start_date}><input type="date" min={new Date().toISOString().split("T")[0]} value={form.data.start_date} onChange={e=>form.setData("start_date",e.target.value)} className={input}/></Field>
               <Field label="Accommodation" error={form.errors.accommodation}><select value={form.data.accommodation} onChange={e=>form.setData("accommodation",e.target.value)} className={input}>{["Not sure","Budget","Mid-range","Luxury"].map(x=><option key={x}>{x}</option>)}</select></Field>
-              <Field label="Adults" error={form.errors.adults}><input type="number" min="1" max="30" value={form.data.adults} onChange={e=>form.setData("adults",Math.max(1,Number(e.target.value)))} className={input}/></Field>
-              <Field label="Children" error={form.errors.children}><input type="number" min="0" max="20" value={form.data.children} onChange={e=>form.setData("children",Math.max(0,Number(e.target.value)))} className={input}/></Field>
+              <GuestCountField label="Adults" min={1} max={30} value={form.data.adults} onChange={(value) => form.setData("adults", value)} error={form.errors.adults} />
+              <GuestCountField label="Children" min={0} max={20} value={form.data.children} onChange={(value) => form.setData("children", value)} error={form.errors.children} />
               <Field label="Full name" error={form.errors.name}><input value={form.data.name} onChange={e=>form.setData("name",e.target.value)} className={input}/></Field>
               <Field label="Preferred contact" error={form.errors.preferred_contact}><select value={form.data.preferred_contact} onChange={e=>form.setData("preferred_contact",e.target.value)} className={input}><option value="whatsapp">WhatsApp</option><option value="email">Email</option></select></Field>
               <Field label="WhatsApp number" error={form.errors.whatsapp}><input value={form.data.whatsapp} onChange={e=>form.setData("whatsapp",e.target.value)} placeholder="+255..." className={input}/></Field>
