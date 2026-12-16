@@ -5,23 +5,26 @@ import { AdminStatusBadge } from "@/Components/AdminStatusBadge";
 import { AdminEmptyState, AdminFilterTabs, AdminPageHeader, AdminPagination, AdminTableShell, adminTableCellClass, adminTableClass, adminTableHeadClass, adminTableHeaderCellClass, adminTableRowClass } from "@/Components/AdminUi";
 import { Archive, CalendarCheck2, CheckCircle2, ChevronRight, Clock3, Inbox, RotateCcw, Search, Trash2 } from "lucide-react";
 
-type BookingRow = { reference: string; fullName: string; whatsapp: string; email: string | null; tour: string; travelDate: string; guests: number; hotel: string | null; status: string; createdAt: string };
+type BookingRow = { isSafari: boolean; reference: string; fullName: string; whatsapp: string; email: string | null; tour: string; travelDate: string; guests: number; hotel: string | null; status: string; createdAt: string };
 type Props = {
   bookings: { data: BookingRow[]; links: Array<{ url: string | null; label: string; active: boolean }> };
   stats: { pending: number; confirmed: number; upcoming: number; completed: number };
   activeStatus: string | null;
-  filters: { search: string; archived: boolean };
+  filters: { search: string; archived: boolean; service: string | null; attention: string | null };
   statuses: string[];
   canPermanentlyDelete: boolean;
+  canManageSafaris: boolean;
 };
 
-export default function AdminBookings({ bookings, stats, activeStatus, filters, statuses, canPermanentlyDelete }: Props) {
+export default function AdminBookings({ bookings, stats, activeStatus, filters, statuses, canPermanentlyDelete, canManageSafaris }: Props) {
   const [search, setSearch] = useState(filters.search);
   const query = (extra: Record<string, string | number> = {}) => {
     const params = new URLSearchParams();
     if (activeStatus) params.set("status", activeStatus);
     if (filters.search) params.set("search", filters.search);
     if (filters.archived) params.set("archived", "1");
+    if (filters.service) params.set("service", filters.service);
+    if (filters.attention) params.set("attention", filters.attention);
     Object.entries(extra).forEach(([key, value]) => value ? params.set(key, String(value)) : params.delete(key));
     return `/admin/bookings${params.size ? `?${params}` : ""}`;
   };
@@ -44,7 +47,10 @@ export default function AdminBookings({ bookings, stats, activeStatus, filters, 
         <SummaryCard label="Completed" value={stats.completed} icon={CheckCircle2} tone="bg-violet-50 text-violet-700" />
       </div>
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <AdminFilterTabs items={filterTabs} />
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminFilterTabs items={filterTabs} />
+          {(filters.service || filters.attention) && <Link href={query({ service: "", attention: "" })} className="rounded-lg border bg-white px-3 py-2 text-xs font-bold">Clear {filters.service ?? filters.attention} filter</Link>}
+        </div>
         <div className="flex flex-wrap gap-2">
           <form onSubmit={submitSearch} className="flex min-w-64 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[var(--shadow-card)] focus-within:border-[var(--turquoise)]">
             <Search className="ml-3 mt-3 h-4 w-4 text-slate-400" />
@@ -61,8 +67,8 @@ export default function AdminBookings({ bookings, stats, activeStatus, filters, 
             <div className="mt-4 rounded-xl bg-slate-50 p-3"><p className="font-semibold text-slate-800">{booking.tour}</p><p className="mt-1 text-xs text-slate-500">{booking.travelDate} · {booking.guests} guest{booking.guests === 1 ? "" : "s"}</p></div>
             <div className="mt-3 text-sm text-slate-600"><p>{booking.whatsapp}</p><p className="mt-0.5 text-xs text-slate-400">{booking.email || "No email provided"}</p></div>
             <div className="mt-4 flex gap-2 border-t border-slate-100 pt-4">
-              {!filters.archived && <><Link href={`/admin/bookings/${booking.reference}`} className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[var(--ocean)] px-3 py-2.5 text-xs font-bold text-white">View details <ChevronRight className="h-3.5 w-3.5" /></Link><button aria-label={`Archive ${booking.reference}`} onClick={() => confirm("Archive this booking? You can restore it later.") && router.delete(`/admin/bookings/${booking.reference}`)} className="rounded-xl border border-slate-200 p-2.5 text-slate-500"><Archive className="h-4 w-4" /></button></>}
-              {filters.archived && <><button onClick={() => router.patch(`/admin/bookings/${booking.reference}/restore`)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-emerald-200 px-3 py-2.5 text-xs font-bold text-emerald-700"><RotateCcw className="h-3.5 w-3.5" /> Restore</button>{canPermanentlyDelete && <button aria-label={`Delete ${booking.reference}`} onClick={() => confirm("Permanently delete this booking? This cannot be undone.") && router.delete(`/admin/bookings/${booking.reference}/force`)} className="rounded-xl border border-red-200 p-2.5 text-red-700"><Trash2 className="h-4 w-4" /></button>}</>}
+              {!filters.archived && <><Link href={`/admin/bookings/${booking.reference}`} className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[var(--ocean)] px-3 py-2.5 text-xs font-bold text-white">View details <ChevronRight className="h-3.5 w-3.5" /></Link><button disabled={booking.isSafari && !canManageSafaris} aria-label={`Archive ${booking.reference}`} onClick={() => confirm("Archive this booking? You can restore it later.") && router.delete(`/admin/bookings/${booking.reference}`)} className="rounded-xl border border-slate-200 p-2.5 text-slate-500"><Archive className="h-4 w-4" /></button></>}
+              {filters.archived && <><button disabled={booking.isSafari && !canManageSafaris} onClick={() => router.patch(`/admin/bookings/${booking.reference}/restore`)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-emerald-200 px-3 py-2.5 text-xs font-bold text-emerald-700"><RotateCcw className="h-3.5 w-3.5" /> Restore</button>{canPermanentlyDelete && !booking.isSafari && <button aria-label={`Delete ${booking.reference}`} onClick={() => confirm("Permanently delete this booking? This cannot be undone.") && router.delete(`/admin/bookings/${booking.reference}/force`)} className="rounded-xl border border-red-200 p-2.5 text-red-700"><Trash2 className="h-4 w-4" /></button>}</>}
             </div>
           </article>)}
         </div>
@@ -75,7 +81,7 @@ export default function AdminBookings({ bookings, stats, activeStatus, filters, 
             <td className={adminTableCellClass}><AdminStatusBadge status={booking.status} /></td>
             <td className={`${adminTableCellClass} text-right`}><div className="inline-flex flex-wrap justify-end gap-2">
               {!filters.archived && <Link href={`/admin/bookings/${booking.reference}`} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-[var(--ocean)]">View <ChevronRight className="h-3.5 w-3.5" /></Link>}
-              {filters.archived ? <><button onClick={() => router.patch(`/admin/bookings/${booking.reference}/restore`)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700"><RotateCcw className="h-3.5 w-3.5" /> Restore</button>{canPermanentlyDelete && <button onClick={() => confirm("Permanently delete this booking? This cannot be undone.") && router.delete(`/admin/bookings/${booking.reference}/force`)} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700"><Trash2 className="h-3.5 w-3.5" /> Delete</button>}</> : <button onClick={() => confirm("Archive this booking? You can restore it later.") && router.delete(`/admin/bookings/${booking.reference}`)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"><Archive className="h-3.5 w-3.5" /> Archive</button>}
+              {filters.archived ? <><button disabled={booking.isSafari && !canManageSafaris} onClick={() => router.patch(`/admin/bookings/${booking.reference}/restore`)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700"><RotateCcw className="h-3.5 w-3.5" /> Restore</button>{canPermanentlyDelete && !booking.isSafari && <button onClick={() => confirm("Permanently delete this booking? This cannot be undone.") && router.delete(`/admin/bookings/${booking.reference}/force`)} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700"><Trash2 className="h-3.5 w-3.5" /> Delete</button>}</> : <button disabled={booking.isSafari && !canManageSafaris} onClick={() => confirm("Archive this booking? You can restore it later.") && router.delete(`/admin/bookings/${booking.reference}`)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"><Archive className="h-3.5 w-3.5" /> Archive</button>}
             </div></td>
           </tr>)}</tbody>
         </table></AdminTableShell></div>

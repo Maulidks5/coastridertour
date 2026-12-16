@@ -4,13 +4,15 @@ import { Link } from "@inertiajs/react";
 import { ArrowRight, Binoculars, BookOpen, CalendarCheck2, CarFront, ClipboardCheck } from "lucide-react";
 
 type Activity = { type:string; title:string; customer:string; reference:string; status:string; date:string; href:string; createdAt:string };
-type Props = { stats:{ publishedTours:number; pendingBookings:number; newSafaris:number; newTransfers:number; needsAttention:number }; recentActivity:Activity[] };
+type Props = { stats:{ publishedTours:number; pendingBookings:number; newSafaris:number; newTransfers:number; needsAttention:number; quotesAwaitingAction:number; followUpsDue:number }; recentActivity:Activity[] };
 
 export default function AdminDashboard({stats,recentActivity}:Props){
   const cards=[
-    {label:"Tour bookings",value:stats.pendingBookings,description:"Waiting for review",href:"/admin/bookings?status=pending",icon:CalendarCheck2,color:"bg-sky-50 text-sky-700"},
-    {label:"Safari requests",value:stats.newSafaris,description:"New planning requests",href:"/admin/inquiries?source=safari",icon:Binoculars,color:"bg-emerald-50 text-emerald-700"},
+    {label:"Tour bookings",value:stats.pendingBookings,description:"Waiting for review",href:"/admin/bookings?status=pending&service=tour",icon:CalendarCheck2,color:"bg-sky-50 text-sky-700"},
+    {label:"Safari requests",value:stats.newSafaris,description:"Waiting for review",href:"/admin/bookings?status=pending&service=safari",icon:Binoculars,color:"bg-emerald-50 text-emerald-700"},
     {label:"Transfer requests",value:stats.newTransfers,description:"Waiting for a response",href:"/admin/transport-requests?status=new",icon:CarFront,color:"bg-amber-50 text-amber-700"},
+    {label:"Quotes awaiting action",value:stats.quotesAwaitingAction,description:"Open quotations",href:"/admin/bookings?attention=quotes",icon:ClipboardCheck,color:"bg-sky-50 text-sky-700"},
+    {label:"Follow-ups due",value:stats.followUpsDue,description:"Contact the guest",href:"/admin/bookings?attention=follow-up",icon:CalendarCheck2,color:"bg-amber-50 text-amber-700"},
   ];
   return <AdminLayout title="Dashboard">
     <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--ocean)] via-[#07506a] to-[#087f9d] px-6 py-7 text-white shadow-[var(--shadow-soft)] sm:px-8 sm:py-9">

@@ -67,6 +67,8 @@ Route::get('/booking/{booking}/success', [BookingController::class, 'success'])
 Route::get('/booking/{booking}/voucher', BookingVoucherController::class)
     ->middleware(['signed', 'throttle:20,1'])
     ->name('bookings.voucher');
+Route::post('/booking/{booking}/quote/{revision}/accept', \App\Http\Controllers\BookingQuoteAcceptanceController::class)
+    ->whereNumber('revision')->middleware(['signed', 'throttle:10,1'])->name('bookings.quote.accept');
 Route::post('/contact', [ContactInquiryController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/feedback', [TestimonialController::class, 'create'])->name('feedback.create');
 Route::post('/feedback', [TestimonialController::class, 'store'])->middleware('throttle:5,1')->name('feedback.store');
@@ -89,6 +91,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.sess
     Route::delete('/bookings/{booking}', [AdminBookingController::class, 'destroy'])->name('bookings.destroy');
     Route::patch('/bookings/{reference}/restore', [AdminBookingController::class, 'restore'])->name('bookings.restore');
     Route::delete('/bookings/{reference}/force', [AdminBookingController::class, 'forceDestroy'])->name('bookings.force-destroy');
+    Route::middleware('can:manage-bookings')->group(function () {
+        Route::post('/bookings/{booking}/quotes', [\App\Http\Controllers\Admin\BookingQuoteController::class, 'store']);
+        Route::post('/bookings/{booking}/quotes/send', [\App\Http\Controllers\Admin\BookingQuoteController::class, 'send'])->middleware('throttle:12,1');
+        Route::post('/bookings/{booking}/quotes/accept', [\App\Http\Controllers\Admin\BookingQuoteController::class, 'accept']);
+        Route::get('/bookings/{booking}/quotes/{revision}/pdf', [\App\Http\Controllers\Admin\BookingQuoteController::class, 'pdf'])->whereNumber('revision');
+        Route::post('/bookings/{booking}/payments', [\App\Http\Controllers\Admin\BookingPaymentController::class, 'store']);
+    });
     Route::get('/tours', [AdminTourController::class, 'index'])->name('tours.index');
     Route::get('/tours/create', [AdminTourController::class, 'create'])->name('tours.create');
     Route::post('/tours', [AdminTourController::class, 'store'])->name('tours.store');
@@ -152,6 +161,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.sess
     });
     Route::get('/tours/{tour}/edit', [AdminTourController::class, 'edit'])->name('tours.edit');
     Route::post('/tours/{tour}', [AdminTourController::class, 'update'])->name('tours.update');
+    Route::delete('/tours/{tour}', [AdminTourController::class, 'destroySafari'])->name('tours.destroy-safari');
     Route::post('/tours/{tour}/content', [TourContentController::class, 'update'])->name('tours.content.update');
     Route::post('/tours/{tour}/images', [TourImageController::class, 'store'])->name('tours.images.store');
     Route::patch('/tours/{tour}/images/{image}', [TourImageController::class, 'update'])->name('tours.images.update');

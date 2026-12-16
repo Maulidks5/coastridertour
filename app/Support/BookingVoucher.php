@@ -12,16 +12,21 @@ class BookingVoucher
     {
         $booking->loadMissing('tour');
 
+        return $this->render('pdf.booking-voucher', [
+            'booking' => $booking,
+            'acceptedQuote' => $booking->acceptedQuote(),
+            'payment' => $booking->paymentSummary(),
+        ]);
+    }
+
+    public function render(string $template, array $data): string
+    {
         $options = new Options();
         $options->set('isRemoteEnabled', false);
         $options->set('defaultFont', 'DejaVu Sans');
 
         $dompdf = new Dompdf($options);
-        $dompdf->loadHtml(view('pdf.booking-voucher', [
-            'booking' => $booking,
-            'total' => $booking->quoted_price ?? $booking->estimated_price,
-            'currency' => $booking->quoted_currency ?? $booking->estimated_currency ?? 'USD',
-        ])->render());
+        $dompdf->loadHtml(view($template, $data)->render());
         $dompdf->setPaper('A4');
         $dompdf->render();
 

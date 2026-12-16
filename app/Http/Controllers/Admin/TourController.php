@@ -81,6 +81,8 @@ class TourController extends Controller
                 'minimum_age' => $tour->minimum_age,
                 'difficulty' => $tour->difficulty,
                 'pickup_details' => $tour->pickup_details,
+                'departure_location' => $tour->departure_location,
+                'safari_type' => $tour->safari_type,
                 'meta_title' => $tour->meta_title,
                 'meta_description' => $tour->meta_description,
                 'cover_image_path' => $tour->cover_image_path,
@@ -106,6 +108,7 @@ class TourController extends Controller
                     'sort_order' => $image->sort_order,
                 ]),
             ],
+            'hasBookingHistory' => $tour->experience_type === 'safari' && $tour->bookings()->withTrashed()->exists(),
             'categories' => TourCategory::query()
                 ->where(fn ($query) => $query->where('is_active', true)->orWhereKey($tour->tour_category_id))
                 ->orderBy('sort_order')
@@ -113,11 +116,32 @@ class TourController extends Controller
         ]);
     }
 
+    public function destroySafari(Tour $tour): RedirectResponse
+    {
+        return DB::transaction(function () use ($tour): RedirectResponse {
+            $safari = Tour::query()
+                ->where('experience_type', 'safari')
+                ->lockForUpdate()
+                ->findOrFail($tour->getKey());
+
+            if ($safari->bookings()->withTrashed()->exists()) {
+                return back()->withErrors([
+                    'deleteSafari' => 'This safari has booking history. Unpublish it to remove it from the website.',
+                ]);
+            }
+
+            $safari->delete();
+
+            return to_route('admin.tours.index', ['type' => 'safari'])->with('success', 'Safari deleted.');
+        });
+    }
+
     public function create(Request $request): Response
     {
         $defaultType = $request->string('type')->toString() === 'safari' ? 'safari' : 'zanzibar_tour';
         $categories = TourCategory::query()
             ->where('is_active', true)
+            ->when($defaultType !== 'safari', fn ($query) => $query->where('slug', '!=', 'tanzania-safaris'))
             ->orderBy('sort_order')
             ->get(['id', 'name', 'slug']);
 
@@ -125,7 +149,7 @@ class TourController extends Controller
             'categories' => $categories->map->only(['id', 'name']),
             'defaultType' => $defaultType,
             'defaultCategoryId' => $defaultType === 'safari'
-                ? ($categories->firstWhere('slug', 'tanzania-safaris')?->id ?? $categories->first()?->id)
+                ? $categories->firstWhere('slug', 'tanzania-safaris')?->id
                 : $categories->first()?->id,
         ]);
     }

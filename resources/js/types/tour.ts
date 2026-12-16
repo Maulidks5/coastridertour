@@ -4,6 +4,8 @@ export type TourCardData = {
     description: string;
     duration: string;
     location: string;
+    departure?: string | null;
+    safariType?: string | null;
     rating: number;
     reviewsCount: number;
     price: number;
@@ -13,7 +15,14 @@ export type TourCardData = {
     experienceType: string;
     minimumAge: number | null;
     difficulty: string | null;
-    pricing?: Pick<TourPricing, "perAdultRates" | "fixedGroupGuestLimit">;
+    pricing?: Pick<TourPricing, "perAdultRates" | "fixedGroupGuestLimit">
+        & Partial<Pick<TourPricing, "sharedAvailable" | "privateAvailable">>;
+    safariSummary?: {
+        flights?: "included" | "excluded" | "confirm";
+        adultPrice: number | null;
+        privateGroupPrice?: number | null;
+        showInPopular: boolean;
+    };
 };
 
 export type TourPricing = {
@@ -41,6 +50,7 @@ export type TourCategoryData = {
 export type TourDetailData = TourCardData & {
     pricing: TourPricing;
     fullDescription: string;
+    imageAlt?: string;
     pickupDetails: string | null;
     metaTitle: string | null;
     metaDescription: string | null;

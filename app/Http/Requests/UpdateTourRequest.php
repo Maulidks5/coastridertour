@@ -25,6 +25,8 @@ class UpdateTourRequest extends FormRequest
             'description' => ['required', 'string', 'max:10000'],
             'duration' => ['required', 'string', 'max:80'],
             'location' => ['required', 'string', 'max:160'],
+            'departure_location' => ['nullable', 'string', 'max:160'],
+            'safari_type' => ['nullable', 'string', 'max:120'],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'shared_available' => ['boolean'],
             'shared_adult_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],

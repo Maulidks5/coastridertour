@@ -26,6 +26,10 @@ class AppServiceProvider extends ServiceProvider
             $user->is_admin && $user->is_active && $user->role === 'super_admin'
         );
 
+        Gate::define('manage-bookings', fn (User $user): bool =>
+            $user->is_admin && $user->is_active && in_array($user->role, ['admin', 'super_admin'], true)
+        );
+
         if ($this->app->isProduction() && str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }

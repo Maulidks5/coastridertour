@@ -18,6 +18,9 @@ class Tour extends Model
         'description',
         'duration',
         'location',
+        'departure_location',
+        'safari_type',
+        'safari_package_key',
         'price',
         'shared_available',
         'shared_adult_price',
@@ -90,6 +93,18 @@ class Tour extends Model
         }
 
         return $limit ?: null;
+    }
+
+    public function safariStartingPrices(): array
+    {
+        $adultPrice = (float) ($this->shared_adult_price ?? $this->price);
+
+        return [
+            'adultPrice' => $this->shared_available && $adultPrice > 0 ? $adultPrice : null,
+            'privateGroupPrice' => ! $this->shared_available && $this->private_available && $this->private_1_2_price > 0
+                ? (float) $this->private_1_2_price
+                : null,
+        ];
     }
 
     public function getRouteKeyName(): string

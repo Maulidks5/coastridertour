@@ -9,6 +9,11 @@ class TourImage extends Model
 {
     protected $fillable = ['path', 'alt_text', 'sort_order'];
 
+    protected function casts(): array
+    {
+        return ['tour_id' => 'integer'];
+    }
+
     public function tour(): BelongsTo
     {
         return $this->belongsTo(Tour::class);

@@ -1,3 +1,4 @@
+import { SafariWorkflow, type SafariWorkflowData } from "./SafariWorkflow";
 import { FormEvent } from "react";
 import { Link, router, useForm } from "@inertiajs/react";
 import { Archive, ArrowLeft, CalendarDays, Download, Mail, MessageCircle, Star, Users } from "lucide-react";
@@ -5,7 +6,10 @@ import { AdminLayout } from "@/Components/AdminLayout";
 import { AdminStatusBadge } from "@/Components/AdminStatusBadge";
 
 type Props = {
-  booking: {
+  booking: SafariWorkflowData & {
+    isSafari: boolean;
+    followUpAt: string | null;
+    followUpUserId: number | null;
     reference: string;
     fullName: string;
     email: string | null;
@@ -47,10 +51,12 @@ export default function AdminBookingShow({ booking, statuses }: Props) {
     admin_notes: booking.adminNotes ?? "",
     quoted_price: booking.quotedPrice?.toString() ?? "",
     quoted_currency: booking.quotedCurrency ?? "USD",
+    follow_up_at: booking.followUpAt ?? "",
+    follow_up_user_id: booking.followUpUserId?.toString() ?? "",
   });
   const whatsappNumber = booking.whatsapp.replace(/[^\d]/g, "");
   const formatMoney = (value:number|null,currency:string|null) => value !== null && currency
-    ? new Intl.NumberFormat("en-US", { style:"currency", currency, maximumFractionDigits:0 }).format(value)
+    ? new Intl.NumberFormat("en-US", { style:"currency", currency, maximumFractionDigits:2 }).format(value)
     : null;
   const estimatedPrice = formatMoney(booking.estimatedPrice, booking.estimatedCurrency);
   const finalQuote = formatMoney(booking.quotedPrice, booking.quotedCurrency);
@@ -88,9 +94,9 @@ export default function AdminBookingShow({ booking, statuses }: Props) {
               <Download className="h-4 w-4" /> Voucher
             </a>
           )}
-          <button onClick={() => confirm("Archive this booking? You can restore it later.") && router.delete(`/admin/bookings/${booking.reference}`)} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600">
+          {(!booking.isSafari || booking.canManage) && <button onClick={() => confirm("Archive this booking? You can restore it later.") && router.delete(`/admin/bookings/${booking.reference}`)} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600">
             <Archive className="h-4 w-4" /> Archive
-          </button>
+          </button>}
           {booking.feedbackUrl && (
             <a
               href={`https://wa.me/${whatsappNumber}?text=${feedbackMessage}`}
@@ -127,9 +133,9 @@ export default function AdminBookingShow({ booking, statuses }: Props) {
               <div className="p-5 md:p-7">
             <h2 className="font-display text-xl font-bold text-[var(--ocean)]">Trip details</h2>
             <dl className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
-              <Detail label="Tour"><Link href={`/tours/${booking.tour.slug}`} className="font-semibold text-[var(--ocean)]">{booking.tour.title}</Link></Detail>
+              <Detail label="Tour"><Link href={`/${booking.isSafari ? "safaris" : "tours"}/${booking.tour.slug}`} className="font-semibold text-[var(--ocean)]">{booking.tour.title}</Link></Detail>
               <Detail label="Travel date"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-slate-400" />{booking.travelDate}</span></Detail>
-              <Detail label="Booking option"><span>{booking.bookingType === "shared" ? "Join a group" : "Only my group"}</span></Detail>
+              <Detail label="Booking option"><span>{booking.isSafari ? "Safari enquiry" : booking.bookingType === "shared" ? "Join a group" : "Only my group"}</span></Detail>
               <Detail label="Guests"><span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-slate-400" />{booking.adults} adults, {booking.children} children{booking.childrenAges.length ? ` (ages ${booking.childrenAges.join(", ")})` : ""}</span></Detail>
               <Detail label="Estimated total">{estimatedPrice || "Not calculated"}</Detail>
               <Detail label="Final quote">{finalQuote || "Not set yet"}</Detail>
@@ -158,6 +164,7 @@ export default function AdminBookingShow({ booking, statuses }: Props) {
               <Timeline label="Booking cancelled" value={booking.cancelledAt} />
             </div>
           </section>
+          {booking.isSafari && <SafariWorkflow key={booking.quotes.at(-1)?.revision ?? 0} booking={booking} />}
         </div>
 
         <aside>
@@ -171,10 +178,10 @@ export default function AdminBookingShow({ booking, statuses }: Props) {
               {errors.status && <span className="text-xs text-red-600">{errors.status}</span>}
               <span className="text-xs leading-5 text-slate-400">Use Contacted after speaking with the guest, then Confirmed once all details are agreed.</span>
             </label>
-            <div className="mt-5 grid grid-cols-[1fr_6rem] gap-2">
+            {!booking.isSafari && <div className="mt-5 grid grid-cols-[1fr_6rem] gap-2">
               <label className="grid gap-1.5"><span className="text-xs font-bold uppercase tracking-wider text-slate-500">Final quote</span><input type="number" min="1" step="0.01" value={data.quoted_price} onChange={(event) => setData("quoted_price", event.target.value)} placeholder="e.g. 150" className="rounded-xl border px-4 py-3 text-sm" /></label>
               <label className="grid gap-1.5"><span className="text-xs font-bold uppercase tracking-wider text-slate-500">Currency</span><select value={data.quoted_currency} onChange={(event) => setData("quoted_currency", event.target.value)} className="rounded-xl border px-2 py-3 text-sm">{["USD","TZS","EUR","GBP"].map((currency) => <option key={currency}>{currency}</option>)}</select></label>
-            </div>
+            </div>}
             {(errors.quoted_price || errors.quoted_currency) && <span className="mt-1 block text-xs text-red-600">{errors.quoted_price || errors.quoted_currency}</span>}
             <label className="mt-5 grid gap-1.5">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Internal notes</span>
@@ -187,6 +194,18 @@ export default function AdminBookingShow({ booking, statuses }: Props) {
               />
               {errors.admin_notes && <span className="text-xs text-red-600">{errors.admin_notes}</span>}
             </label>
+            {booking.isSafari && <div className="mt-5 grid gap-3">
+              <label className="grid gap-1 text-sm font-semibold">Follow-up due (local time)
+                <input type="datetime-local" className="rounded-lg border px-2 py-2" value={data.follow_up_at} onChange={(e) => setData("follow_up_at", e.target.value)} />
+              </label>
+              <label className="grid gap-1 text-sm font-semibold">Assigned to
+                <select className="rounded-lg border px-2 py-2" value={data.follow_up_user_id} onChange={(e) => setData("follow_up_user_id", e.target.value)}>
+                  <option value="">Unassigned</option>
+                  {booking.team.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                </select>
+              </label>
+              {(errors.follow_up_at || errors.follow_up_user_id) && <p role="alert" className="text-sm text-rose-700">{errors.follow_up_at || errors.follow_up_user_id}</p>}
+            </div>}
             {recentlySuccessful && <p className="mt-4 text-center text-xs font-bold text-emerald-700">Booking saved successfully.</p>}
             <button disabled={processing || !isDirty} className="mt-5 w-full rounded-xl bg-[var(--ocean)] px-5 py-3 font-bold text-white transition hover:bg-[#0a516c] disabled:cursor-not-allowed disabled:opacity-50">
               {processing ? "Saving…" : isDirty ? "Save changes" : "No changes to save"}

@@ -1,6 +1,6 @@
 import { FormEvent } from "react";
 import { Link, useForm } from "@inertiajs/react";
-import { ArrowLeft, ExternalLink, Save } from "lucide-react";
+import { ArrowLeft, ExternalLink, Save, Trash2 } from "lucide-react";
 import { AdminLayout } from "@/Components/AdminLayout";
 import { AdminTourContentEditor } from "@/Components/AdminTourContentEditor";
 import { AdminTourGalleryEditor } from "@/Components/AdminTourGalleryEditor";
@@ -31,6 +31,8 @@ type TourForm = {
   minimum_age: number | "";
   difficulty: string;
   pickup_details: string;
+  departure_location: string;
+  safari_type: string;
   meta_title: string;
   meta_description: string;
   cover_image: File | null;
@@ -51,9 +53,10 @@ type Props = {
     images: Array<{ id: number; path: string; alt_text: string | null; sort_order: number }>;
   };
   categories: Array<{ id: number; name: string }>;
+  hasBookingHistory: boolean;
 };
 
-export default function AdminTourEdit({ tour, categories }: Props) {
+export default function AdminTourEdit({ tour, categories, hasBookingHistory }: Props) {
   const { data, setData, post, processing, errors } = useForm<TourForm>({
     tour_category_id: tour.tour_category_id,
     experience_type: tour.experience_type,
@@ -80,6 +83,8 @@ export default function AdminTourEdit({ tour, categories }: Props) {
     minimum_age: tour.minimum_age ?? "",
     difficulty: tour.difficulty ?? "",
     pickup_details: tour.pickup_details ?? "",
+    departure_location: tour.departure_location ?? "",
+    safari_type: tour.safari_type ?? "",
     meta_title: tour.meta_title ?? "",
     meta_description: tour.meta_description ?? "",
     cover_image: null,
@@ -88,9 +93,17 @@ export default function AdminTourEdit({ tour, categories }: Props) {
     is_published: tour.is_published,
   });
 
+  const deleteForm = useForm<{ deleteSafari?: string }>({});
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     post(`/admin/tours/${tour.slug}`, { forceFormData: true, preserveScroll: true });
+  }
+
+  function deleteSafari() {
+    if (window.confirm(`Permanently delete “${tour.title}”? This cannot be undone.`)) {
+      deleteForm.delete(`/admin/tours/${tour.slug}`, { preserveScroll: true });
+    }
   }
 
   const isSafari = tour.experience_type === "safari";
@@ -139,6 +152,10 @@ export default function AdminTourEdit({ tour, categories }: Props) {
           <Field label="Difficulty" error={errors.difficulty}>
             <select value={data.difficulty} onChange={(e) => setData("difficulty", e.target.value)} className={input}><option value="">Not applicable</option><option>Easy</option><option>Moderate</option><option>Advanced</option><option>Varies</option></select>
           </Field>
+          {isSafari && <>
+            <Field label="Departure location" error={errors.departure_location}><input maxLength={160} value={data.departure_location} onChange={(e) => setData("departure_location", e.target.value)} className={input} /></Field>
+            <Field label="Safari type" error={errors.safari_type}><input maxLength={120} value={data.safari_type} onChange={(e) => setData("safari_type", e.target.value)} className={input} /></Field>
+          </>}
           <div className="md:col-span-3"><Field label="Pickup details" error={errors.pickup_details}><textarea rows={3} value={data.pickup_details} onChange={(e) => setData("pickup_details", e.target.value)} className={input} /></Field></div>
         </section>
 
@@ -207,6 +224,28 @@ export default function AdminTourEdit({ tour, categories }: Props) {
 
       <div className="my-10 h-px bg-slate-200" />
       <AdminTourGalleryEditor tourSlug={tour.slug} images={tour.images} />
+
+      {isSafari && (
+        <section className="mt-10 rounded-3xl border border-red-200 bg-white p-5 md:p-7">
+          <h2 className="font-display text-xl font-bold">Delete Safari</h2>
+          <p className="mt-2 text-sm text-slate-600">
+            {hasBookingHistory
+              ? "This safari has booking history. To hide it from the website, clear Published and save your changes."
+              : "Permanently remove this safari from the catalogue."}
+          </p>
+          {deleteForm.errors.deleteSafari && (
+            <p role="alert" className="mt-2 text-sm text-red-700">{deleteForm.errors.deleteSafari}</p>
+          )}
+          <button
+            type="button"
+            onClick={deleteSafari}
+            disabled={hasBookingHistory || processing || deleteForm.processing}
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-red-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-50"
+          >
+            <Trash2 className="h-4 w-4" /> {deleteForm.processing ? "Deleting…" : "Delete Safari"}
+          </button>
+        </section>
+      )}
     </AdminLayout>
   );
 }

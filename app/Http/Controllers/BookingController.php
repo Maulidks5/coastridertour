@@ -95,13 +95,22 @@ class BookingController extends Controller
 
     public function success(Booking $booking): Response
     {
-        $booking->load('tour:id,title,slug');
+        $booking->load('tour:id,title,slug,experience_type');
         $confirmed = $booking->hasConfirmedVoucher();
+        $isSafari = $booking->tour->experience_type === 'safari';
+        $quote = $isSafari && in_array($booking->quote_status, ['sent', 'accepted'], true) ? $booking->quote() : null;
+        $canAccept = $quote && $booking->quote_status === 'sent' && $quote['valid_until'] >= today()->toDateString()
+            && in_array($booking->status, ['pending', 'contacted'], true);
 
         return Inertia::render('Bookings/Success', [
             'booking' => [
                 'reference' => $booking->reference,
-                'tourTitle' => $booking->tour->title,
+                'tourTitle' => $booking->acceptedQuote()['tour'] ?? $booking->tour->title,
+                'isSafari' => $isSafari,
+                'payment' => $booking->paymentSummary(),
+                'quote' => $quote ? \Illuminate\Support\Arr::except($quote, ['recipient', 'guest']) : null,
+                'quoteStatus' => $quote ? $booking->quote_status : null,
+                'acceptUrl' => $canAccept ? URL::temporarySignedRoute('bookings.quote.accept', now()->parse($quote['valid_until'])->endOfDay(), ['booking' => $booking, 'revision' => $quote['revision']]) : null,
                 'tourSlug' => $booking->tour->slug,
                 'travelDate' => $booking->travel_date->format('F j, Y'),
                 'adults' => $booking->adults,
@@ -111,7 +120,7 @@ class BookingController extends Controller
                 'pickupZone' => $booking->pickup_zone,
                 'estimatedPrice' => $booking->estimated_price ? (float) $booking->estimated_price : null,
                 'estimatedCurrency' => $booking->estimated_currency,
-                'quotedPrice' => $booking->quoted_price ? (float) $booking->quoted_price : null,
+                'quotedPrice' => ((! $isSafari || $confirmed) && $booking->quoted_price) ? (float) $booking->quoted_price : null,
                 'quotedCurrency' => $booking->quoted_currency,
                 'status' => $booking->status,
                 'voucherUrl' => $confirmed ? URL::temporarySignedRoute('bookings.voucher', now()->addMonths(6), ['booking' => $booking]) : null,

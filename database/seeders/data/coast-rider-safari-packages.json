@@ -1,0 +1,387 @@
+[
+  {
+    "slug": "mikumi-day-safari-zanzibar",
+    "title": "Mikumi Day Safari",
+    "price": 449,
+    "duration": "1 Day",
+    "departure_location": "Zanzibar",
+    "location": "Mikumi National Park",
+    "safari_type": "Fly-in Safari",
+    "overview": "Escape to Mikumi National Park for an exciting full-day wildlife safari, featuring scenic flights, guided game drives and lunch in the African wilderness.",
+    "included": [
+      "Round-trip domestic flights",
+      "Hotel transfers",
+      "4x4 safari game drive",
+      "Park and landing fees",
+      "Professional safari guide",
+      "Lunch and drinking water"
+    ],
+    "excluded": [
+      "International flights",
+      "Travel insurance",
+      "Visa fees",
+      "Tips and gratuities",
+      "Personal expenses"
+    ],
+    "cover_image_path": "/images/tours/mikumi-day-safari/gallery/mikumi-landscape.webp",
+    "images": [
+      "/images/tours/mikumi-two-day-safari/gallery/mikumi-giraffe.webp",
+      "/images/tours/mikumi-day-safari/gallery/mikumi-zebra.webp"
+    ],
+    "highlights": [
+      "Mikumi floodplains",
+      "Guided 4x4 game drive",
+      "Lunch in the park"
+    ],
+    "itinerary": [
+      [
+        "Depart from Zanzibar",
+        "Transfer from your hotel for the domestic flight to Mikumi, subject to availability."
+      ],
+      [
+        "Meet your guide in Mikumi",
+        "Meet your safari guide at the airstrip and continue by 4x4."
+      ],
+      [
+        "Explore Mikumi National Park",
+        "Follow your guide through the park, with the route shaped by wildlife activity and conditions."
+      ],
+      [
+        "Pause for lunch",
+        "Take a break for the included lunch and drinking water during the safari."
+      ],
+      [
+        "Fly back to Zanzibar",
+        "Transfer to the airstrip for your return flight, subject to availability, then continue back to your hotel."
+      ]
+    ],
+    "itinerary_labels": [
+      "Morning",
+      "Arrival",
+      "Game drive",
+      "Lunch",
+      "Return"
+    ]
+  },
+  {
+    "slug": "nyerere-day-safari-zanzibar",
+    "title": "Nyerere (Selous) Day Safari",
+    "price": 479,
+    "duration": "1 Day",
+    "departure_location": "Zanzibar",
+    "location": "Nyerere National Park",
+    "safari_type": "Fly-in Safari",
+    "overview": "Discover the spectacular wilderness of Nyerere National Park on a full-day safari from Zanzibar, with diverse wildlife, beautiful landscapes and guided game viewing.",
+    "included": [
+      "Round-trip domestic flights",
+      "Hotel transfers",
+      "4x4 safari game drive",
+      "Park and landing fees",
+      "Professional safari guide",
+      "Lunch and drinking water"
+    ],
+    "excluded": [
+      "International flights",
+      "Travel insurance",
+      "Visa fees",
+      "Tips and gratuities",
+      "Personal expenses"
+    ],
+    "cover_image_path": "/images/tours/nyerere-three-day-safari/cover.webp",
+    "images": [
+      "/images/tours/nyerere-three-day-safari/gallery/lion-cubs.webp",
+      "/images/tours/nyerere-three-day-safari/gallery/hippos.webp"
+    ],
+    "highlights": [
+      "Nyerere wilderness",
+      "Guided wildlife viewing",
+      "Lunch in the park"
+    ],
+    "itinerary": [
+      [
+        "Depart from Zanzibar",
+        "Transfer from your hotel for the domestic flight to Nyerere, subject to availability."
+      ],
+      [
+        "Meet your guide in Nyerere",
+        "Meet your safari guide at the airstrip and continue by 4x4."
+      ],
+      [
+        "Explore Nyerere National Park",
+        "Follow your guide through the park, with the route shaped by wildlife activity and conditions."
+      ],
+      [
+        "Pause for lunch",
+        "Take a break for the included lunch and drinking water during the safari."
+      ],
+      [
+        "Fly back to Zanzibar",
+        "Transfer to the airstrip for your return flight, subject to availability, then continue back to your hotel."
+      ]
+    ],
+    "itinerary_labels": [
+      "Morning",
+      "Arrival",
+      "Game drive",
+      "Lunch",
+      "Return"
+    ]
+  },
+  {
+    "slug": "mikumi-safari-zanzibar",
+    "title": "Mikumi Safari",
+    "price": 899,
+    "duration": "2 Days / 1 Night",
+    "departure_location": "Zanzibar",
+    "location": "Mikumi National Park",
+    "safari_type": "Fly-in Safari",
+    "overview": "Experience two days of wildlife adventures in Mikumi National Park, combining guided safari drives with a relaxing overnight stay near the wilderness.",
+    "included": [
+      "Round-trip domestic flights",
+      "Hotel and airport transfers",
+      "4x4 safari game drives",
+      "Park and landing fees",
+      "Professional safari guide",
+      "1-night lodge accommodation",
+      "Meals and drinking water"
+    ],
+    "excluded": [
+      "International flights",
+      "Travel insurance",
+      "Visa fees",
+      "Tips and gratuities",
+      "Alcoholic beverages",
+      "Personal expenses"
+    ],
+    "cover_image_path": "/images/tours/mikumi-two-day-safari/cover.webp",
+    "images": [
+      "/images/tours/mikumi-two-day-safari/gallery/mikumi-giraffe.webp",
+      "/images/tours/mikumi-day-safari/gallery/mikumi-zebra.webp"
+    ],
+    "highlights": [
+      "Two days of game viewing",
+      "One night at a lodge"
+    ],
+    "itinerary": [
+      [
+        "Zanzibar to Mikumi",
+        "Take a domestic flight, subject to availability. Meet your guide for a game drive in Mikumi and settle into your lodge for dinner."
+      ],
+      [
+        "Mikumi to Zanzibar",
+        "Explore a different stretch of the park on a second game drive before your return flight to Zanzibar, subject to availability."
+      ]
+    ]
+  },
+  {
+    "slug": "nyerere-safari-zanzibar",
+    "title": "Nyerere (Selous) Safari",
+    "price": 799,
+    "duration": "2 Days / 1 Night",
+    "departure_location": "Zanzibar",
+    "location": "Nyerere National Park",
+    "safari_type": "Fly-in Safari",
+    "overview": "Explore the natural beauty of Nyerere National Park through guided wildlife drives and an overnight stay in an authentic African safari lodge.",
+    "included": [
+      "Round-trip domestic flights",
+      "Hotel and airport transfers",
+      "4x4 safari game drives",
+      "Park and landing fees",
+      "Professional safari guide",
+      "1-night lodge accommodation",
+      "Meals and drinking water"
+    ],
+    "excluded": [
+      "International flights",
+      "Travel insurance",
+      "Visa fees",
+      "Tips and gratuities",
+      "Alcoholic beverages",
+      "Optional boat safari",
+      "Personal expenses"
+    ],
+    "cover_image_path": "/images/tours/nyerere-three-day-safari/gallery/hippos.webp",
+    "images": [
+      "/images/tours/nyerere-three-day-safari/gallery/lion-cubs.webp",
+      "/images/tours/nyerere-three-day-safari/cover.webp"
+    ],
+    "highlights": [
+      "Guided drives in Nyerere",
+      "One night at a safari lodge"
+    ],
+    "itinerary": [
+      [
+        "Zanzibar to Nyerere",
+        "Fly into Nyerere, subject to availability, and explore the park with your guide before dinner and an overnight lodge stay."
+      ],
+      [
+        "Nyerere to Zanzibar",
+        "Head out for another game drive before transferring to the airstrip for the return flight, subject to availability."
+      ]
+    ]
+  },
+  {
+    "slug": "serengeti-fly-in-safari-zanzibar",
+    "title": "Serengeti Fly-in Safari",
+    "price": 2299,
+    "duration": "3 Days / 2 Nights",
+    "departure_location": "Zanzibar",
+    "location": "Serengeti National Park",
+    "safari_type": "Fly-in Safari",
+    "overview": "Discover the world-famous Serengeti National Park on an immersive three-day fly-in safari, featuring exceptional wildlife viewing and comfortable accommodation surrounded by nature.",
+    "included": [
+      "Round-trip domestic flights",
+      "Hotel and airport transfers",
+      "4x4 safari game drives",
+      "National park fees",
+      "Professional safari guide",
+      "2-night lodge or tented camp stay",
+      "Meals and drinking water"
+    ],
+    "excluded": [
+      "International flights",
+      "Travel insurance",
+      "Visa fees",
+      "Tips and gratuities",
+      "Alcoholic beverages",
+      "Optional balloon safari",
+      "Personal expenses"
+    ],
+    "cover_image_path": "/images/tours/serengeti-ngorongoro-safari/gallery/serengeti-elephants.webp",
+    "images": [
+      "/images/tours/serengeti-ngorongoro-safari/gallery/serengeti-lion.webp",
+      "/images/tours/serengeti-ngorongoro-safari/gallery/serengeti-cheetah.webp"
+    ],
+    "highlights": [
+      "Serengeti plains",
+      "Two nights in a lodge or tented camp"
+    ],
+    "itinerary": [
+      [
+        "Zanzibar to the Serengeti",
+        "Fly to the Serengeti, subject to availability. Meet your guide and begin exploring before settling in for dinner."
+      ],
+      [
+        "Full day in the Serengeti",
+        "Follow your guide through the plains and other habitats, with a lunch break and a second night at your lodge or tented camp."
+      ],
+      [
+        "Serengeti to Zanzibar",
+        "Take a final drive as the flight arrangements allow, then transfer to the airstrip for your return flight, subject to availability."
+      ]
+    ]
+  },
+  {
+    "slug": "serengeti-ngorongoro-safari-arusha",
+    "title": "Serengeti & Ngorongoro Safari",
+    "price": 649,
+    "duration": "3 Days / 2 Nights",
+    "departure_location": "Arusha",
+    "location": "Serengeti National Park and Ngorongoro Crater",
+    "safari_type": "Shared Budget Camping Safari",
+    "overview": "Explore two of Tanzania's most remarkable wildlife destinations on an affordable group safari through the Serengeti plains and the spectacular Ngorongoro Crater.",
+    "included": [
+      "Arusha pickup and drop-off",
+      "Shared 4x4 safari vehicle",
+      "Guided game drives",
+      "Park and crater fees",
+      "Professional safari guide",
+      "2-night budget camping",
+      "Meals and drinking water"
+    ],
+    "excluded": [
+      "Domestic and international flights",
+      "Travel insurance",
+      "Visa fees",
+      "Tips and gratuities",
+      "Alcoholic beverages",
+      "Accommodation before and after safari",
+      "Personal expenses"
+    ],
+    "cover_image_path": "/images/tours/serengeti-ngorongoro-safari/cover.webp",
+    "images": [
+      "/images/tours/serengeti-ngorongoro-safari/gallery/serengeti-elephants.webp",
+      "/images/tours/serengeti-ngorongoro-safari/gallery/ngorongoro-crater.webp"
+    ],
+    "highlights": [
+      "Serengeti plains",
+      "Ngorongoro Crater",
+      "Shared camping safari"
+    ],
+    "itinerary": [
+      [
+        "Arusha to the Serengeti",
+        "Meet your group in Arusha and travel by road to the Serengeti. Explore on an introductory game drive as time allows, then camp overnight."
+      ],
+      [
+        "Serengeti to the Ngorongoro highlands",
+        "Spend the day on guided drives before travelling towards Ngorongoro for a second night of camping."
+      ],
+      [
+        "Ngorongoro Crater and Arusha",
+        "Descend into the crater for a guided game drive, then return by road to Arusha."
+      ]
+    ]
+  },
+  {
+    "slug": "tanzania-budget-safari-arusha",
+    "title": "Tanzania Budget Safari",
+    "price": 999,
+    "duration": "5 Days / 4 Nights",
+    "departure_location": "Arusha",
+    "location": "Tarangire, Serengeti, Ngorongoro Crater and Lake Manyara National Park",
+    "safari_type": "Shared Budget Camping Safari",
+    "overview": "Experience Tanzania's Northern Safari Circuit on a five-day adventure covering Tarangire, Serengeti, Ngorongoro Crater and Lake Manyara National Park.",
+    "included": [
+      "Arusha pickup and drop-off",
+      "Shared 4x4 safari vehicle",
+      "Guided game drives",
+      "Park and crater fees",
+      "Professional safari guide",
+      "4-night budget camping",
+      "Meals and drinking water"
+    ],
+    "excluded": [
+      "Domestic and international flights",
+      "Travel insurance",
+      "Visa fees",
+      "Tips and gratuities",
+      "Alcoholic beverages",
+      "Accommodation before and after safari",
+      "Personal expenses"
+    ],
+    "cover_image_path": "/images/tours/northern-circuit-safari/gallery/tarangire-elephant.webp",
+    "images": [
+      "/images/tours/northern-circuit-safari/gallery/ngorongoro-zebras.webp",
+      "/images/tours/northern-circuit-safari/gallery/manyara-zebras.webp"
+    ],
+    "highlights": [
+      "Tarangire game drive",
+      "Serengeti plains",
+      "Ngorongoro Crater",
+      "Lake Manyara"
+    ],
+    "itinerary": [
+      [
+        "Arusha to Tarangire",
+        "Meet your group in Arusha, take a guided game drive in Tarangire and camp overnight."
+      ],
+      [
+        "Travel to the Serengeti",
+        "Drive to the Serengeti and explore the plains as time allows before camping."
+      ],
+      [
+        "Serengeti to the Ngorongoro highlands",
+        "Continue wildlife viewing in the Serengeti before heading towards the Ngorongoro area to camp."
+      ],
+      [
+        "Ngorongoro Crater",
+        "Descend into the crater for a guided game drive, then continue towards Lake Manyara for your final night of camping."
+      ],
+      [
+        "Lake Manyara and Arusha",
+        "Explore Lake Manyara National Park with your guide, then return by road to Arusha."
+      ]
+    ]
+  }
+]
