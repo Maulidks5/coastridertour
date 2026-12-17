@@ -5,6 +5,7 @@ set -Eeuo pipefail
 APP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$APP_ROOT"
 umask 027
+PUBLIC_ROOT="${CPANEL_PUBLIC_ROOT:-${HOME}/public_html}"
 
 SEED_INITIAL_CATALOG=0
 if [[ "${1:-}" == "--seed-initial-catalog" && $# == 1 ]]; then
@@ -51,6 +52,7 @@ fi
 
 [[ -f .env ]] || fail "Create $ENV_SOURCE with the production environment values before the first deployment."
 [[ -d public/images ]] || fail "The tracked public/images directory is missing."
+[[ -d "$PUBLIC_ROOT" ]] || fail "The cPanel document root does not exist: $PUBLIC_ROOT"
 
 APP_ENV_VALUE="$(sed -n 's/^APP_ENV=//p' .env | tail -1 | tr -d '\r\"')"
 APP_DEBUG_VALUE="$(sed -n 's/^APP_DEBUG=//p' .env | tail -1 | tr -d '\r\"')"
@@ -123,6 +125,16 @@ fi
 
 log "Creating the public storage link"
 "$PHP_BIN" artisan storage:link --relative || "$PHP_BIN" artisan storage:link
+
+log "Publishing compiled assets and media to the cPanel document root"
+for asset_dir in build images brand videos; do
+    [[ -d "public/$asset_dir" ]] || fail "The public/$asset_dir asset directory is missing."
+    mkdir -p "$PUBLIC_ROOT/$asset_dir"
+    cp -a "public/$asset_dir/." "$PUBLIC_ROOT/$asset_dir/"
+done
+for public_file in favicon.ico robots.txt; do
+    [[ -f "public/$public_file" ]] && cp -p "public/$public_file" "$PUBLIC_ROOT/$public_file"
+done
 
 log "Caching production configuration and routes"
 "$PHP_BIN" artisan optimize
