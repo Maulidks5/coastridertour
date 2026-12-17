@@ -6,17 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Models\SiteSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SiteSettingController extends Controller
 {
+    private const EDITABLE_KEYS = [
+        'site_name', 'footer_description', 'phone', 'whatsapp_number', 'whatsapp_message', 'email',
+        'location', 'working_hours', 'facebook_url', 'instagram_url', 'tiktok_url', 'x_url', 'youtube_url',
+        'about_eyebrow', 'about_title', 'about_description', 'about_story_title', 'about_story',
+        'contact_page_eyebrow', 'contact_page_title', 'contact_page_description',
+    ];
+
     public function edit(): Response
     {
         return Inertia::render('Admin/Cms/Settings', [
             'groups' => SiteSetting::query()
-                ->where('group', '!=', 'media')
+                ->whereIn('key', self::EDITABLE_KEYS)
                 ->orderBy('group')
                 ->orderBy('sort_order')
                 ->get(['group', 'key', 'label', 'type', 'value'])

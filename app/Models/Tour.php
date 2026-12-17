@@ -18,6 +18,15 @@ class Tour extends Model
         'description',
         'duration',
         'location',
+        'departure_location',
+        'safari_type',
+        'safari_package_key',
+        'zanzibar_package_key',
+        'pricing_unit',
+        'zanzibar_pricing',
+        'archived_at',
+        'meeting_location',
+        'important_information',
         'price',
         'shared_available',
         'shared_adult_price',
@@ -25,6 +34,7 @@ class Tour extends Model
         'shared_child_price',
         'shared_infant_price',
         'private_available',
+        'safari_private_price',
         'private_1_2_price',
         'private_3_4_price',
         'private_5_6_price',
@@ -49,6 +59,8 @@ class Tour extends Model
     protected function casts(): array
     {
         return [
+            'zanzibar_pricing' => 'array',
+            'archived_at' => 'datetime',
             'price' => 'decimal:2',
             'per_adult_rates' => 'array',
             'shared_available' => 'boolean',
@@ -57,6 +69,7 @@ class Tour extends Model
             'shared_child_price' => 'decimal:2',
             'shared_infant_price' => 'decimal:2',
             'private_available' => 'boolean',
+            'safari_private_price' => 'decimal:2',
             'private_1_2_price' => 'decimal:2',
             'private_3_4_price' => 'decimal:2',
             'private_5_6_price' => 'decimal:2',
@@ -69,6 +82,32 @@ class Tour extends Model
             'is_published' => 'boolean',
             'minimum_age' => 'integer',
         ];
+    }
+
+    /** @return array<string, float|null> */
+    public function safariRates(): array
+    {
+        $rates = [];
+        if ($this->shared_available) {
+            $shared = $this->shared_adult_price ?? $this->price;
+            $rates['shared'] = $shared > 0 ? (float) $shared : null;
+        }
+        if ($this->private_available && $this->safari_private_price > 0) {
+            $rates['private'] = (float) $this->safari_private_price;
+        } elseif ($this->private_available && (! $this->shared_available || $this->private_1_2_price > 0
+            || $this->private_3_4_price > 0 || $this->private_5_6_price > 0 || $this->private_7_10_price > 0)) {
+            // Previous private group totals require a manual quote.
+            $rates['private'] = null;
+        }
+
+        return $rates ?: ['shared' => null];
+    }
+
+    public function safariStartingPrice(): float
+    {
+        $rates = array_filter($this->safariRates());
+
+        return $rates ? min($rates) : 0;
     }
 
     public function fixedGroupGuestLimit(): ?int
@@ -92,6 +131,12 @@ class Tour extends Model
         return $limit ?: null;
     }
 
+    public function usesZanzibarQuotation(): bool
+    {
+        return in_array($this->experience_type, ['zanzibar_tour', 'water_sport'], true)
+            && $this->pricing_unit !== null;
+    }
+
     public function getRouteKeyName(): string
     {
         return 'slug';
@@ -99,7 +144,7 @@ class Tour extends Model
 
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('is_published', true);
+        return $query->where('is_published', true)->whereNull('archived_at');
     }
 
     public function category(): BelongsTo

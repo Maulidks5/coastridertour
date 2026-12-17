@@ -1,0 +1,34 @@
+[
+  {
+    "file": "serengeti.webp",
+    "description": "African elephants grazing in the Serengeti landscape",
+    "photographer": "Prince III",
+    "source": "https://www.pexels.com/photo/african-elephants-in-serengeti-landscape-35327180/",
+    "license": "Pexels License",
+    "changes": "Resized for the homepage gallery"
+  },
+  {
+    "file": "stone-town.webp",
+    "title": "Narrow Alleyway in Zanzibar's Stone Town",
+    "photographer": "Laura Meinhardt",
+    "source": "https://www.pexels.com/photo/narrow-alleyway-in-zanzibar-s-stone-town-37087445/",
+    "license": "Pexels License",
+    "changes": "Resized for the homepage gallery"
+  },
+  {
+    "file": "jozani.webp",
+    "title": "Red Colobus Monkey in Jozani Forest, Zanzibar",
+    "photographer": "Laura Meinhardt",
+    "source": "https://www.pexels.com/photo/red-colobus-monkey-in-jozani-forest-zanzibar-37087527/",
+    "license": "Pexels License",
+    "changes": "Resized for the homepage gallery"
+  },
+  {
+    "file": "sunset-dhow.webp",
+    "description": "Traditional dhow at sunset in Zanzibar",
+    "photographer": "Mustafa Mašetić",
+    "source": "https://www.pexels.com/photo/traditional-dhow-at-sunset-in-zanzibar-30311543/",
+    "license": "Pexels License",
+    "changes": "Resized for the homepage gallery"
+  }
+]

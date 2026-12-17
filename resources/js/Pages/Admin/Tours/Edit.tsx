@@ -1,6 +1,7 @@
+import { AdminZanzibarPricing, type ZanzibarPolicy } from "@/Components/AdminZanzibarPricing";
 import { FormEvent } from "react";
 import { Link, useForm } from "@inertiajs/react";
-import { ArrowLeft, ExternalLink, Save } from "lucide-react";
+import { ArrowLeft, ExternalLink, Save, Trash2 } from "lucide-react";
 import { AdminLayout } from "@/Components/AdminLayout";
 import { AdminTourContentEditor } from "@/Components/AdminTourContentEditor";
 import { AdminTourGalleryEditor } from "@/Components/AdminTourGalleryEditor";
@@ -15,8 +16,16 @@ type TourForm = {
   duration: string;
   location: string;
   price: number;
+  pricing_unit: string;
+  zanzibar_pricing?: ZanzibarPolicy | null;
+  sort_order: number;
+  catalogue_status?: string;
+  meeting_location: string;
+  important_information: string;
+  operator_verified: boolean;
   shared_available: boolean;
   shared_adult_price: number | "";
+  safari_private_price: number | "";
   shared_group_adult_price: number | "";
   shared_child_price: number | "";
   shared_infant_price: number | "";
@@ -31,6 +40,8 @@ type TourForm = {
   minimum_age: number | "";
   difficulty: string;
   pickup_details: string;
+  departure_location: string;
+  safari_type: string;
   meta_title: string;
   meta_description: string;
   cover_image: File | null;
@@ -51,10 +62,13 @@ type Props = {
     images: Array<{ id: number; path: string; alt_text: string | null; sort_order: number }>;
   };
   categories: Array<{ id: number; name: string }>;
+  hasBookingHistory: boolean;
+  canManagePricing: boolean;
+  transferAreas: string[];
 };
 
-export default function AdminTourEdit({ tour, categories }: Props) {
-  const { data, setData, post, processing, errors } = useForm<TourForm>({
+export default function AdminTourEdit({ tour, categories, hasBookingHistory, canManagePricing, transferAreas }: Props) {
+  const { data, setData, post, transform, processing, errors } = useForm<TourForm>({
     tour_category_id: tour.tour_category_id,
     experience_type: tour.experience_type,
     title: tour.title,
@@ -64,8 +78,15 @@ export default function AdminTourEdit({ tour, categories }: Props) {
     duration: tour.duration,
     location: tour.location,
     price: tour.price,
+    pricing_unit: tour.pricing_unit ?? "",
+    sort_order: tour.sort_order,
+    ...(tour.zanzibar_pricing && canManagePricing ? { zanzibar_pricing: tour.zanzibar_pricing, catalogue_status: tour.catalogue_status } : {}),
+    meeting_location: tour.meeting_location ?? "",
+    important_information: tour.important_information ?? "",
+    operator_verified: false,
     shared_available: tour.shared_available,
     shared_adult_price: tour.shared_adult_price ?? "",
+    safari_private_price: tour.safari_private_price ?? "",
     shared_group_adult_price: tour.shared_group_adult_price ?? "",
     shared_child_price: tour.shared_child_price ?? "",
     shared_infant_price: tour.shared_infant_price ?? "",
@@ -80,6 +101,8 @@ export default function AdminTourEdit({ tour, categories }: Props) {
     minimum_age: tour.minimum_age ?? "",
     difficulty: tour.difficulty ?? "",
     pickup_details: tour.pickup_details ?? "",
+    departure_location: tour.departure_location ?? "",
+    safari_type: tour.safari_type ?? "",
     meta_title: tour.meta_title ?? "",
     meta_description: tour.meta_description ?? "",
     cover_image: null,
@@ -88,12 +111,27 @@ export default function AdminTourEdit({ tour, categories }: Props) {
     is_published: tour.is_published,
   });
 
+  const deleteForm = useForm<{ deleteSafari?: string }>({});
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    transform(({ safari_private_price, ...fields }) => fields.experience_type === "safari"
+      ? { ...fields, safari_private_price, pricing_unit: null }
+      : fields.zanzibar_pricing?.pickup_zones?.length === 0
+        ? { ...fields, zanzibar_pricing: { ...fields.zanzibar_pricing, pickup_zones: null } }
+        : fields);
     post(`/admin/tours/${tour.slug}`, { forceFormData: true, preserveScroll: true });
   }
 
+  function deleteSafari() {
+    if (window.confirm(`Permanently delete “${tour.title}”? This cannot be undone.`)) {
+      deleteForm.delete(`/admin/tours/${tour.slug}`, { preserveScroll: true });
+    }
+  }
+
   const isSafari = tour.experience_type === "safari";
+  const editsSafariPricing = data.experience_type === "safari";
+  const isZanzibar = data.experience_type === "zanzibar_tour" || data.experience_type === "water_sport";
 
   return (
     <AdminLayout title={`Edit ${tour.title}`}>
@@ -139,10 +177,43 @@ export default function AdminTourEdit({ tour, categories }: Props) {
           <Field label="Difficulty" error={errors.difficulty}>
             <select value={data.difficulty} onChange={(e) => setData("difficulty", e.target.value)} className={input}><option value="">Not applicable</option><option>Easy</option><option>Moderate</option><option>Advanced</option><option>Varies</option></select>
           </Field>
+          {isSafari && <>
+            <Field label="Departure location" error={errors.departure_location}><input maxLength={160} value={data.departure_location} onChange={(e) => setData("departure_location", e.target.value)} className={input} /></Field>
+            <Field label="Safari type" error={errors.safari_type}><input maxLength={120} value={data.safari_type} onChange={(e) => setData("safari_type", e.target.value)} className={input} /></Field>
+          </>}
+          {isZanzibar && <>
+            <Field label="Meeting location" error={errors.meeting_location}><input maxLength={255} value={data.meeting_location} onChange={(e) => setData("meeting_location", e.target.value)} className={input} /></Field>
+            {!tour.zanzibar_pricing && <Field label="Pricing unit" error={errors.pricing_unit}><select value={data.pricing_unit} onChange={(e) => setData("pricing_unit", e.target.value)} className={input}><option value="">Existing booking prices</option><option value="person">Per person</option><option value="quad">Per quad</option><option value="group">Per group</option></select></Field>}
+            {data.pricing_unit && !tour.zanzibar_pricing && <PriceField label="Starting price" value={data.price} error={errors.price} onChange={(value) => setData("price", Number(value))} />}
+            <div className="md:col-span-3"><Field label="Important information" error={errors.important_information}><textarea maxLength={3000} rows={3} value={data.important_information} onChange={(e) => setData("important_information", e.target.value)} className={input} /></Field></div>
+          </>}
           <div className="md:col-span-3"><Field label="Pickup details" error={errors.pickup_details}><textarea rows={3} value={data.pickup_details} onChange={(e) => setData("pickup_details", e.target.value)} className={input} /></Field></div>
         </section>
 
-        <section className="grid gap-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] md:p-7">
+        {isZanzibar && canManagePricing && !data.zanzibar_pricing && <button type="button" className="justify-self-start rounded-xl border px-4 py-2 font-semibold" onClick={() => setData({ ...data,
+          zanzibar_pricing: { adult_age: 12, child_age: 3, shared: { model: "fixed", rate: data.price, infant_policy: "request" }, private: { model: "quote" } },
+          catalogue_status: data.is_published ? "active" : "draft",
+        })}>Configure Zanzibar quote pricing</button>}
+        {isZanzibar && canManagePricing && data.zanzibar_pricing && <AdminZanzibarPricing policy={data.zanzibar_pricing} set={(policy) => setData("zanzibar_pricing", policy)} areas={transferAreas} errors={errors} />}
+        {isZanzibar && canManagePricing && data.zanzibar_pricing && <section className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:grid-cols-2">
+          <Field label="Catalogue status" error={errors.catalogue_status}><select value={data.catalogue_status} onChange={(e) => {
+            setData({ ...data, catalogue_status: e.target.value, is_published: e.target.value === "active", operator_verified: !!data.zanzibar_pricing?.supplier_verified });
+          }} className={input}><option value="draft">Draft</option><option value="active">Active</option><option value="archived">Archived</option></select></Field>
+          <Field label="Recommended display order" error={errors.sort_order}><input type="number" min={0} max={99999} value={data.sort_order} onChange={(e) => setData("sort_order", Number(e.target.value))} className={input} /></Field>
+        </section>}
+        {editsSafariPricing && <section className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] md:p-7">
+          <h2 className="font-display text-2xl font-bold text-[var(--ocean)]">Safari prices</h2>
+          <p className="text-sm text-slate-600">Enter a rate for each option you offer. Leave the other blank. If both are blank, guests can request a custom quote.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={`Shared price per person (${data.currency})`} error={errors.shared_adult_price}>
+              <input type="number" inputMode="decimal" min="0.01" max="1999999.99" step="0.01" value={data.shared_adult_price} onChange={(e) => setData("shared_adult_price", e.target.value === "" ? "" : e.target.valueAsNumber)} className={input} />
+            </Field>
+            <Field label={`Private price per person (${data.currency})`} error={errors.safari_private_price}>
+              <input type="number" inputMode="decimal" min="0.01" max="1999999.99" step="0.01" value={data.safari_private_price} onChange={(e) => setData("safari_private_price", e.target.value === "" ? "" : e.target.valueAsNumber)} className={input} />
+            </Field>
+          </div>
+        </section>}
+        {!editsSafariPricing && (!isZanzibar || !data.pricing_unit) && <section className="grid gap-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] md:p-7">
           <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--turquoise)]">Booking form pricing</p><h2 className="mt-1 font-display text-2xl font-bold">How guests can book this tour</h2><p className="mt-1 text-sm text-slate-500">These options use the same wording travellers see in the booking form. Enable only the choices you actually offer.</p></div>
           <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-sky-700">Customer view</p><div className="mt-2 flex flex-wrap gap-2">{data.shared_available && <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[var(--ocean)] shadow-sm">Join a group{data.shared_adult_price !== "" ? ` · from ${data.currency} ${data.shared_adult_price} / adult` : " · custom quote"}</span>}{data.private_available && <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[var(--ocean)] shadow-sm">Only my group · group price</span>}{!data.shared_available && !data.private_available && <span className="text-xs font-semibold text-rose-700">Enable at least one booking option.</span>}</div><p className="mt-2 text-[11px] text-sky-800">If only one option is enabled, customers will not be asked to choose—it is selected automatically.</p></div>
           <div className="rounded-2xl border border-slate-200 p-5">
@@ -163,9 +234,10 @@ export default function AdminTourEdit({ tour, categories }: Props) {
               <PriceField label="7–10 guests" value={data.private_7_10_price} error={errors.private_7_10_price} onChange={(value) => setData("private_7_10_price", value)} />
             </div><div className="mt-4 grid items-end gap-4 sm:grid-cols-2"><div><PriceField label="Additional child fee (optional)" value={data.private_child_supplement} error={errors.private_child_supplement} onChange={(value) => setData("private_child_supplement", value)} /><p className="mt-1 text-[11px] leading-4 text-slate-500">Use only for a separate child entry, flight or meal fee. Children are already counted in the group tier.</p></div><label className="flex min-h-12 items-center gap-2 rounded-xl bg-slate-50 px-4 text-sm font-semibold"><input type="checkbox" checked={data.large_group_quote} onChange={(e) => setData("large_group_quote", e.target.checked)} /> Request quote for more than 10 guests</label></div></>}
           </div>
-        </section>
+        </section>}
 
         <section className="grid gap-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] md:p-7">
+          {isZanzibar && !tour.zanzibar_pricing && data.pricing_unit && data.is_published && !tour.is_published && <Field label="I verified admissions, inclusions and operator requirements before publication" error={errors.operator_verified}><input type="checkbox" checked={data.operator_verified} onChange={(e) => setData("operator_verified", e.target.checked)} /></Field>}
           {tour.cover_image_path && <img src={tour.cover_image_path} alt="" className="aspect-video max-w-md rounded-xl object-cover" />}
           <Field label="Replace cover image" error={errors.cover_image}><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setData("cover_image", e.target.files?.[0] ?? null)} className={input} /></Field>
           <div className="flex flex-wrap gap-5">
@@ -173,7 +245,7 @@ export default function AdminTourEdit({ tour, categories }: Props) {
               ["is_published", "Published"],
               ["is_popular", "Popular"],
               ["is_featured", isSafari ? "Show in Safari Ideas" : "Featured"],
-            ].map(([key, label]) => (
+            ].filter(([key]) => key !== "is_published" || !tour.zanzibar_pricing).map(([key, label]) => (
               <label key={key} className="flex items-center gap-2 text-sm font-semibold">
                 <input type="checkbox" checked={data[key as "is_published" | "is_popular" | "is_featured"]} onChange={(e) => setData(key as "is_published" | "is_popular" | "is_featured", e.target.checked)} />
                 {label}
@@ -207,6 +279,28 @@ export default function AdminTourEdit({ tour, categories }: Props) {
 
       <div className="my-10 h-px bg-slate-200" />
       <AdminTourGalleryEditor tourSlug={tour.slug} images={tour.images} />
+
+      {isSafari && (
+        <section className="mt-10 rounded-3xl border border-red-200 bg-white p-5 md:p-7">
+          <h2 className="font-display text-xl font-bold">Delete Safari</h2>
+          <p className="mt-2 text-sm text-slate-600">
+            {hasBookingHistory
+              ? "This safari has booking history. To hide it from the website, clear Published and save your changes."
+              : "Permanently remove this safari from the catalogue."}
+          </p>
+          {deleteForm.errors.deleteSafari && (
+            <p role="alert" className="mt-2 text-sm text-red-700">{deleteForm.errors.deleteSafari}</p>
+          )}
+          <button
+            type="button"
+            onClick={deleteSafari}
+            disabled={hasBookingHistory || processing || deleteForm.processing}
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-red-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-50"
+          >
+            <Trash2 className="h-4 w-4" /> {deleteForm.processing ? "Deleting…" : "Delete Safari"}
+          </button>
+        </section>
+      )}
     </AdminLayout>
   );
 }

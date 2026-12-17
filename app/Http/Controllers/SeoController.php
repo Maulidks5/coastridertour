@@ -14,7 +14,6 @@ class SeoController extends Controller
                 'pages' => [
                     ['url' => route('home'), 'priority' => '1.0', 'frequency' => 'daily'],
                     ['url' => route('tours.index'), 'priority' => '0.9', 'frequency' => 'weekly'],
-                    ['url' => route('kilimanjaro.index'), 'priority' => '0.9', 'frequency' => 'weekly'],
                     ['url' => route('safaris.index'), 'priority' => '0.9', 'frequency' => 'weekly'],
                     ['url' => route('transport.index'), 'priority' => '0.9', 'frequency' => 'weekly'],
                     ['url' => route('about'), 'priority' => '0.7', 'frequency' => 'monthly'],
@@ -27,6 +26,7 @@ class SeoController extends Controller
                 ],
                 'tours' => Tour::query()
                     ->published()
+                    ->where('experience_type', '!=', 'kilimanjaro')
                     ->orderByDesc('updated_at')
                     ->get(['slug', 'experience_type', 'updated_at']),
             ])

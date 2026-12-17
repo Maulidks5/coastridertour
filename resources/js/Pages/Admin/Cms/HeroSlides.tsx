@@ -17,7 +17,7 @@ export default function HeroEditor({ slides }: { slides: Hero[] }) {
 
   return (
     <AdminLayout title="Homepage hero">
-      <AdminPageHeader eyebrow="Website appearance" title="Homepage hero slides" description="Manage the images, headlines and display order for the homepage slideshow. The first five active slides appear on the site." />
+      <AdminPageHeader eyebrow="Website appearance" title="Homepage hero images" description="The first active image by display order appears on the homepage with the main heading and links to Tours and Safaris." />
       <div className="my-6 flex flex-wrap items-end gap-3">
         {slides.length > 0 && <label className="grid min-w-0 gap-1.5 text-sm font-bold">
           Select slide

@@ -9,7 +9,8 @@ class UpdateTourRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) $this->user()?->is_admin;
+        return $this->user()?->is_admin && $this->user()->is_active
+            && (! $this->has('zanzibar_pricing') || $this->user()->can('manage-bookings'));
     }
 
     public function rules(): array
@@ -17,6 +18,9 @@ class UpdateTourRequest extends FormRequest
         $tour = $this->route('tour');
 
         return [
+            ...ZanzibarPricingRules::rules(),
+            'sort_order' => ['sometimes', 'integer', 'min:0', 'max:99999'],
+            'catalogue_status' => ['sometimes', Rule::in(['draft', 'active', 'archived'])],
             'tour_category_id' => ['required', 'integer', 'exists:tour_categories,id'],
             'experience_type' => ['required', Rule::in(['zanzibar_tour', 'water_sport', 'safari', 'kilimanjaro'])],
             'title' => ['required', 'string', 'max:160'],
@@ -25,9 +29,22 @@ class UpdateTourRequest extends FormRequest
             'description' => ['required', 'string', 'max:10000'],
             'duration' => ['required', 'string', 'max:80'],
             'location' => ['required', 'string', 'max:160'],
+            'departure_location' => ['nullable', 'string', 'max:160'],
+            'pricing_unit' => ['nullable', Rule::in(['person', 'quad', 'group']), 'prohibited_unless:experience_type,zanzibar_tour,water_sport'],
+            'meeting_location' => ['nullable', 'string', 'max:255'],
+            'important_information' => ['nullable', 'string', 'max:3000'],
+            'operator_verified' => Rule::when(
+                app()->isProduction() && $this->filled('pricing_unit') && ! $this->has('zanzibar_pricing') && $this->boolean('is_published') && ! $tour?->is_published,
+                ['required', 'accepted'],
+                ['nullable', 'boolean'],
+            ),
+            'safari_type' => ['nullable', 'string', 'max:120'],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'shared_available' => ['boolean'],
-            'shared_adult_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'shared_adult_price' => $this->input('experience_type') === 'safari'
+                ? ['nullable', 'numeric', 'min:0.01', 'max:1999999.99', 'decimal:0,2']
+                : ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'safari_private_price' => ['nullable', 'prohibited_unless:experience_type,safari', 'numeric', 'min:0.01', 'max:1999999.99', 'decimal:0,2'],
             'shared_group_adult_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'shared_child_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'shared_infant_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],

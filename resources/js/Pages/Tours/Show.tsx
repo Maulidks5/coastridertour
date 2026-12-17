@@ -1,4 +1,4 @@
-import { estimatePerAdult } from "@/lib/perAdultPricing";
+import { estimateTourBooking } from "@/lib/tourBookingPrice";
 import { useEffect, useMemo, useState } from "react";
 import { Head, Link } from "@inertiajs/react";
 import { Check, ChevronLeft, ChevronRight, Clock, Images, MapPin, MessageCircle, ShieldCheck, Star, X } from "lucide-react";
@@ -30,25 +30,34 @@ export default function TourShow({ tour, relatedTours }: Props) {
     return images.filter((image, index) => images.findIndex((item) => item.path === image.path) === index);
   }, [tour.image, tour.images, tour.title]);
   const isSafari = tour.experienceType === "safari";
-  const isKilimanjaro = tour.experienceType === "kilimanjaro";
-  const cataloguePath = isKilimanjaro ? "/kilimanjaro" : isSafari ? "/safaris" : "/tours";
-  const catalogueLabel = isKilimanjaro ? "All Kilimanjaro treks" : isSafari ? "All safaris" : "All tours";
-  const price = new Intl.NumberFormat("en-US", {
+  const privateTour = !isSafari && !tour.pricing.sharedAvailable && tour.pricing.privateAvailable;
+  const needsChildAges = !isSafari && !privateTour;
+  const cataloguePath = isSafari ? "/safaris" : "/tours";
+  const catalogueLabel = isSafari ? "All safaris" : "All tours";
+  const money = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: tour.currency,
-    maximumFractionDigits: 0,
-  }).format(tour.price);
-  const priceLabel = tour.price > 0 ? price : "Custom quote required";
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+  });
+  const privateGroupPrice = isSafari && tour.pricing.privateAvailable
+    ? tour.pricing.privateTiers.find((tier) => tier.max === 2)?.price ?? 0
+    : 0;
+  const showsPrivatePrice = privateGroupPrice > 0 && !tour.pricing.sharedAvailable;
+  const displayPrice = showsPrivatePrice ? privateGroupPrice : tour.price;
+  const priceLabel = displayPrice > 0 ? money.format(displayPrice) : "Custom quote required";
   const bookingMessage = `Hello Coast Rider Tour Company Limited, I would like to book ${tour.title}${bookingDate ? ` on ${bookingDate}` : ""} for ${adults} adult(s) and ${children} child(ren).`;
   const regularAdultPrice = tour.pricing.sharedAdultPrice ?? tour.price;
   const adultPrice = adults + children >= 6 && tour.pricing.sharedGroupAdultPrice !== null ? tour.pricing.sharedGroupAdultPrice : regularAdultPrice;
   const childPrice = tour.pricing.sharedChildPrice ?? adultPrice * 0.6;
-  const estimatedTotal = groupLimit ? (adults + children <= groupLimit ? tour.price : null) : rates ? estimatePerAdult(rates, adults, ages) : adultPrice > 0 ? adultPrice * adults + childPrice * children : null;
+  const estimatedTotal = isSafari
+    ? (adultPrice > 0 ? adultPrice * adults + childPrice * children : null)
+    : estimateTourBooking(tour.pricing, tour.price, privateTour ? "private" : "shared", adults, ages);
   const bookingQuery = new URLSearchParams({ ...(bookingDate ? { date: bookingDate } : {}), adults: String(adults), children: String(children) });
-  if (rates) ages.forEach(age => bookingQuery.append("age", String(age)));
+  if (needsChildAges) ages.forEach(age => bookingQuery.append("age", String(age)));
   const overGroupLimit = !!(rates || groupLimit) && estimatedTotal === null;
-  const quoteOnly = isKilimanjaro || (isSafari ? (!tour.pricing.sharedAvailable || regularAdultPrice <= 0) : tour.price <= 0);
-  const bookingUrl = isKilimanjaro ? `/contact?trek=${encodeURIComponent(tour.slug)}` : `${isSafari ? `/safaris/${tour.slug}/request` : `/book/${tour.slug}`}?${bookingQuery}`;
+  const quoteOnly = isSafari ? !tour.pricing.sharedAvailable || regularAdultPrice <= 0 : tour.price <= 0;
+  const bookingUrl = `${isSafari ? `/safaris/${tour.slug}/request` : `/book/${tour.slug}`}?${bookingQuery}`;
   const canonicalUrl = typeof window !== "undefined" ? window.location.href.split("?")[0] : "";
   const structuredData = {
     "@context": "https://schema.org",
@@ -132,9 +141,10 @@ export default function TourShow({ tour, relatedTours }: Props) {
           <aside id="tour-booking" aria-label="Book this experience" className="min-w-0 scroll-mt-20 lg:sticky lg:col-start-2 lg:row-start-1 lg:top-28 lg:h-fit">
             <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
               <h2 className="mb-3 font-display text-xl font-bold text-[var(--ocean)] lg:sr-only">Book this experience</h2>
-              <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{quoteOnly ? (tour.price > 0 ? "Planning price" : "Pricing") : groupLimit ? "Private group price" : isSafari ? "Fixed adult price" : "Starting from"}</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{showsPrivatePrice || groupLimit ? "Private group price" : quoteOnly ? (displayPrice > 0 ? "Planning price" : "Pricing") : isSafari ? "Fixed adult price" : privateTour ? "From per group" : "From per person"}</p>
               <p className="mt-1 font-display text-4xl font-bold text-[var(--ocean)]">{priceLabel}</p>
-              {tour.price > 0 && <p className="mt-1 text-xs text-muted-foreground">{groupLimit ? `total for up to ${groupLimit} guests` : rates ? "per adult for 4+ adults" : quoteOnly ? "per adult · final price and availability confirmed by quote" : "per adult · child price calculated at booking"}</p>}
+              {displayPrice > 0 && <p className="mt-1 text-xs text-muted-foreground">{showsPrivatePrice ? "Total for 1–2 guests · availability confirmed by quote" : groupLimit ? `total for up to ${groupLimit} guests` : privateTour ? "Total depends on your group size" : rates ? "per adult for 4+ adults" : quoteOnly ? "per adult · final price and availability confirmed by quote" : "per adult · child price calculated at booking"}</p>}
+              {privateGroupPrice > 0 && !showsPrivatePrice && <p className="mt-2 text-sm text-muted-foreground">Private safari from {money.format(privateGroupPrice)} for 1–2 guests. Ask on WhatsApp for availability.</p>}
               {rates && (
                 <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                   {rates.adults.map((rate, index) => (
@@ -165,14 +175,14 @@ export default function TourShow({ tour, relatedTours }: Props) {
                   }} />
                 </div>
               </div>
-              {rates && ages.length > 0 && <div className="mt-4 grid grid-cols-2 gap-3">
+              {needsChildAges && ages.length > 0 && <div className="mt-4 grid grid-cols-2 gap-3">
                 {ages.map((age, index) => <label key={index} className="grid gap-1.5 text-xs font-bold">Child {index + 1} age
                   <select value={age} onChange={event => setAges(ages.map((value, i) => i === index ? Number(event.target.value) : value))} className="w-full rounded-xl border px-3 py-2 text-base">
                     {Array.from({ length: 12 }, (_, year) => <option key={year} value={year}>{year}</option>)}
                   </select>
                 </label>)}
               </div>}
-              <div className="mt-5 flex items-end justify-between border-t border-border pt-5"><span className="text-sm text-muted-foreground">Estimated total</span><strong className="font-display text-2xl text-[var(--ocean)]">{estimatedTotal!==null?new Intl.NumberFormat("en-US",{style:"currency",currency:tour.currency,maximumFractionDigits:0}).format(estimatedTotal):"Confirm price"}</strong></div>
+              <div className="mt-5 flex items-end justify-between border-t border-border pt-5"><span className="text-sm text-muted-foreground">Estimated total</span><strong className="font-display text-2xl text-[var(--ocean)]">{estimatedTotal !== null ? money.format(estimatedTotal) : "Confirm price"}</strong></div>
               </>}
               <a href={overGroupLimit ? getWhatsAppLink(bookingMessage, site) : bookingUrl} className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[var(--ocean)] px-5 py-3.5 font-bold text-white transition hover:brightness-110">{quoteOnly || overGroupLimit ? "Request a quote" : "Book Now"}</a>
               <a href={getWhatsAppLink(bookingMessage, site)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#25D366] px-5 py-3 font-bold text-[#168a43] transition hover:bg-emerald-50"><MessageCircle className="h-5 w-5" /> {site.whatsappNumber ? "Ask on WhatsApp" : "Contact us"}</a>
@@ -269,9 +279,9 @@ export default function TourShow({ tour, relatedTours }: Props) {
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(16,24,45,0.12)] backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-2.5">
-          <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{groupLimit ? "Private group price" : tour.price > 0 ? "Starting from" : "Pricing"}</p><p className="truncate font-display text-lg font-bold text-[var(--ocean)]">{priceLabel}</p></div>
+          <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{showsPrivatePrice || groupLimit ? "Private group price" : displayPrice > 0 ? "Starting from" : "Pricing"}</p><p className="truncate font-display text-lg font-bold text-[var(--ocean)]">{priceLabel}</p></div>
           <a href={getWhatsAppLink(bookingMessage, site)} target="_blank" rel="noopener noreferrer" aria-label="Ask about this tour on WhatsApp" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#25D366] text-white"><MessageCircle className="h-5 w-5" /></a>
-          <a href="#tour-booking" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] px-4 text-center text-xs font-bold leading-4 text-foreground">{tour.price > 0 ? "Book now" : "Request quote"}</a>
+          <a href="#tour-booking" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] px-4 text-center text-xs font-bold leading-4 text-foreground">{quoteOnly ? "Request quote" : "Book now"}</a>
         </div>
       </div>
       <div className="hidden lg:block"><WhatsAppFloatingButton /></div>

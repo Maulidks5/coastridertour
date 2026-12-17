@@ -7,7 +7,6 @@ const links = [
     { label: "Home", to: "/" },
     { label: "Zanzibar Tours", to: "/tours" },
     { label: "Tanzania Safaris", to: "/safaris" },
-    { label: "Kilimanjaro", to: "/kilimanjaro" },
     { label: "Transfers", to: "/transfers" },
     { label: "About", to: "/about" },
     { label: "Contact", to: "/contact" },

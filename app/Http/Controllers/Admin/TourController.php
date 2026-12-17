@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateTourRequest;
+use App\Support\ZanzibarPricing;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 use App\Models\Tour;
 use App\Models\TourCategory;
 use App\Support\WebImageStorage;
@@ -44,6 +47,7 @@ class TourController extends Controller
                     'price' => (float) $tour->price,
                     'currency' => $tour->currency,
                     'isPublished' => $tour->is_published,
+                    'archived' => $tour->archived_at !== null,
                     'isPopular' => $tour->is_popular,
                 ]),
         ]);
@@ -66,7 +70,10 @@ class TourController extends Controller
                 'location' => $tour->location,
                 'price' => (float) $tour->price,
                 'shared_available' => $tour->shared_available,
-                'shared_adult_price' => $tour->shared_adult_price !== null ? (float) $tour->shared_adult_price : ($tour->price > 0 ? (float) $tour->price : null),
+                'shared_adult_price' => $tour->experience_type === 'safari'
+                    ? ($tour->safariRates()['shared'] ?? null)
+                    : ($tour->shared_adult_price !== null ? (float) $tour->shared_adult_price : ($tour->price > 0 ? (float) $tour->price : null)),
+                'safari_private_price' => $tour->safari_private_price !== null ? (float) $tour->safari_private_price : null,
                 'shared_group_adult_price' => $tour->shared_group_adult_price !== null ? (float) $tour->shared_group_adult_price : null,
                 'shared_child_price' => $tour->shared_child_price !== null ? (float) $tour->shared_child_price : null,
                 'shared_infant_price' => $tour->shared_infant_price !== null ? (float) $tour->shared_infant_price : null,
@@ -81,6 +88,14 @@ class TourController extends Controller
                 'minimum_age' => $tour->minimum_age,
                 'difficulty' => $tour->difficulty,
                 'pickup_details' => $tour->pickup_details,
+                'departure_location' => $tour->departure_location,
+                'safari_type' => $tour->safari_type,
+                'pricing_unit' => $tour->pricing_unit,
+                'zanzibar_pricing' => $tour->zanzibar_pricing,
+                'sort_order' => $tour->sort_order,
+                'catalogue_status' => $tour->archived_at ? 'archived' : ($tour->is_published ? 'active' : 'draft'),
+                'meeting_location' => $tour->meeting_location,
+                'important_information' => $tour->important_information,
                 'meta_title' => $tour->meta_title,
                 'meta_description' => $tour->meta_description,
                 'cover_image_path' => $tour->cover_image_path,
@@ -106,6 +121,9 @@ class TourController extends Controller
                     'sort_order' => $image->sort_order,
                 ]),
             ],
+            'canManagePricing' => request()->user()->can('manage-bookings'),
+            'transferAreas' => array_key_exists('pickup_zones', $tour->zanzibar_pricing ?? []) ? ZanzibarPricing::ZONES : ZanzibarPricing::AREAS,
+            'hasBookingHistory' => $tour->experience_type === 'safari' && $tour->bookings()->withTrashed()->exists(),
             'categories' => TourCategory::query()
                 ->where(fn ($query) => $query->where('is_active', true)->orWhereKey($tour->tour_category_id))
                 ->orderBy('sort_order')
@@ -113,11 +131,106 @@ class TourController extends Controller
         ]);
     }
 
+    public function duplicateSafari(Tour $tour): RedirectResponse
+    {
+        $uploads = [];
+
+        try {
+            $draft = DB::transaction(function () use ($tour, &$uploads): Tour {
+                $source = Tour::query()
+                    ->where('experience_type', 'safari')
+                    ->lockForUpdate()
+                    ->findOrFail($tour->getKey());
+                $source->load(['highlights', 'inclusions', 'itineraryItems', 'images', 'faqs']);
+
+                $draft = $source->replicate([
+                    'safari_package_key', 'zanzibar_package_key', 'safari_child_price',
+                    'archived_at', 'rating', 'reviews_count',
+                ]);
+                $draft->unsetRelations();
+                $draft->fill([
+                    'title' => Str::substr($source->title, 0, 153).' (Copy)',
+                    'slug' => Str::substr($source->slug, 0, 148).'-copy-'.Str::lower((string) Str::ulid()),
+                    'is_published' => false,
+                    'is_featured' => false,
+                    'is_popular' => false,
+                    'sort_order' => ((int) Tour::query()->max('sort_order')) + 1,
+                ])->save();
+
+                $directory = "tours/{$draft->id}";
+                $cover = $this->copySafariImage($source->cover_image_path, $directory, $uploads);
+                $draft->update(['cover_image_path' => $cover]);
+
+                foreach (['highlights', 'inclusions', 'itineraryItems', 'faqs'] as $relation) {
+                    foreach ($source->{$relation} as $item) {
+                        $draft->{$relation}()->save($item->replicate());
+                    }
+                }
+
+                foreach ($source->images as $image) {
+                    $draft->images()->create([
+                        'path' => $this->copySafariImage($image->path, $directory.'/gallery', $uploads),
+                        'alt_text' => $image->alt_text,
+                        'sort_order' => $image->sort_order,
+                    ]);
+                }
+
+                return $draft;
+            });
+        } catch (Throwable $error) {
+            if ($uploads) {
+                Storage::disk('public')->delete($uploads);
+            }
+            throw $error;
+        }
+
+        return to_route('admin.tours.edit', $draft)->with('success', 'Safari duplicated as a draft. Update its name and details before publishing.');
+    }
+
+    private function copySafariImage(string $path, string $directory, array &$uploads): string
+    {
+        if (! Str::startsWith($path, '/storage/')) {
+            return $path;
+        }
+
+        $source = Str::after($path, '/storage/');
+        $extension = pathinfo($source, PATHINFO_EXTENSION);
+        $destination = $directory.'/'.Str::uuid().($extension === '' ? '' : '.'.$extension);
+        $uploads[] = $destination;
+
+        if (! Storage::disk('public')->copy($source, $destination)) {
+            throw ValidationException::withMessages(['duplicateSafari' => 'An uploaded image could not be copied. Check the Safari’s images and try again.']);
+        }
+
+        return '/storage/'.$destination;
+    }
+
+    public function destroySafari(Tour $tour): RedirectResponse
+    {
+        return DB::transaction(function () use ($tour): RedirectResponse {
+            $safari = Tour::query()
+                ->where('experience_type', 'safari')
+                ->lockForUpdate()
+                ->findOrFail($tour->getKey());
+
+            if ($safari->bookings()->withTrashed()->exists()) {
+                return back()->withErrors([
+                    'deleteSafari' => 'This safari has booking history. Unpublish it to remove it from the website.',
+                ]);
+            }
+
+            $safari->delete();
+
+            return to_route('admin.tours.index', ['type' => 'safari'])->with('success', 'Safari deleted.');
+        });
+    }
+
     public function create(Request $request): Response
     {
         $defaultType = $request->string('type')->toString() === 'safari' ? 'safari' : 'zanzibar_tour';
         $categories = TourCategory::query()
             ->where('is_active', true)
+            ->when($defaultType !== 'safari', fn ($query) => $query->where('slug', '!=', 'tanzania-safaris'))
             ->orderBy('sort_order')
             ->get(['id', 'name', 'slug']);
 
@@ -125,21 +238,21 @@ class TourController extends Controller
             'categories' => $categories->map->only(['id', 'name']),
             'defaultType' => $defaultType,
             'defaultCategoryId' => $defaultType === 'safari'
-                ? ($categories->firstWhere('slug', 'tanzania-safaris')?->id ?? $categories->first()?->id)
+                ? $categories->firstWhere('slug', 'tanzania-safaris')?->id
                 : $categories->first()?->id,
         ]);
     }
 
     public function store(UpdateTourRequest $request, WebImageStorage $images): RedirectResponse
     {
-        $data = $request->safe()->except('cover_image');
+        $data = $request->safe()->except(['cover_image', 'operator_verified']);
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_popular'] = $request->boolean('is_popular');
         $data['is_published'] = $request->boolean('is_published');
         $data['minimum_age'] ??= 0;
         $data['difficulty'] ??= 'Easy';
         $data = $this->normalisePricing($request, $data);
-        $data['sort_order'] = ((int) Tour::query()->max('sort_order')) + 1;
+        $data['sort_order'] ??= ((int) Tour::query()->max('sort_order')) + 1;
         $data['cover_image_path'] = $data['experience_type'] === 'safari'
             ? '/images/experiences/assad-hero-safari.webp'
             : '/images/experiences/hero-zanzibar.webp';
@@ -168,7 +281,7 @@ class TourController extends Controller
 
     public function update(UpdateTourRequest $request, Tour $tour, WebImageStorage $images): RedirectResponse
     {
-        $data = $request->safe()->except('cover_image');
+        $data = $request->safe()->except(['cover_image', 'operator_verified']);
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_popular'] = $request->boolean('is_popular');
         $data['is_published'] = $request->boolean('is_published');
@@ -181,12 +294,19 @@ class TourController extends Controller
             : null;
 
         try {
-            [$updatedTour, $oldPath] = DB::transaction(function () use ($tour, $data, $path): array {
+            [$updatedTour, $oldPath, $pricingChanged] = DB::transaction(function () use ($tour, $data, $path, $request): array {
                 $current = Tour::query()->lockForUpdate()->findOrFail($tour->id);
                 $oldPath = $current->cover_image_path;
+                if ($current->zanzibar_pricing && ! $request->user()->can('manage-bookings')) {
+                    $data = array_diff_key($data, array_flip(['price', 'currency', 'pricing_unit', 'experience_type', 'is_published', 'sort_order', 'archived_at']));
+                }
+                if ($current->zanzibar_pricing && ! array_key_exists('zanzibar_pricing', $data)) {
+                    unset($data['price'], $data['pricing_unit']);
+                }
+                $pricingChanged = isset($data['zanzibar_pricing']) && $current->zanzibar_pricing !== $data['zanzibar_pricing'];
                 $current->update($path ? $data + ['cover_image_path' => '/storage/'.$path] : $data);
 
-                return [$current, $path ? $oldPath : null];
+                return [$current, $path ? $oldPath : null, $pricingChanged];
             }, 3);
         } catch (Throwable $error) {
             if ($path) {
@@ -199,10 +319,65 @@ class TourController extends Controller
             Storage::disk('public')->delete(Str::after($oldPath, '/storage/'));
         }
 
+        if ($pricingChanged) {
+            Log::notice('Zanzibar catalogue pricing updated', ['tour_id' => $tour->id, 'admin_id' => $request->user()->id]);
+        }
+
         return to_route('admin.tours.edit', $updatedTour)->with('success', 'Tour updated successfully.');
     }
     private function normalisePricing(Request $request, array $data): array
     {
+        if (isset($data['catalogue_status'])) {
+            $status = $data['catalogue_status'];
+            unset($data['catalogue_status']);
+            $data['is_published'] = $status === 'active';
+            $data['archived_at'] = $status === 'archived' ? now() : null;
+        }
+
+        if (isset($data['zanzibar_pricing'])) {
+            abort_unless(in_array($data['experience_type'], ['zanzibar_tour', 'water_sport'], true), 422);
+            $policy = $data['zanzibar_pricing'];
+            if (array_key_exists('pickup_zones', $policy)) {
+                $data['zanzibar_pricing']['pickup_zones'] = $policy['pickup_zones'] ?? [];
+            }
+            if (($policy['min_guests'] ?? 1) > ($policy['max_guests'] ?? 70)
+                || (($policy['valid_from'] ?? null) && ($policy['valid_until'] ?? null) && $policy['valid_from'] > $policy['valid_until'])) {
+                throw ValidationException::withMessages(['zanzibar_pricing' => 'Check the group capacity and price validity range.']);
+            }
+            if (app()->isProduction() && $data['is_published'] && ! ZanzibarPricing::supplierApproved($policy)) {
+                throw ValidationException::withMessages(['zanzibar_pricing' => 'Verify the supplier rates and conditions before publishing.']);
+            }
+            $starting = ZanzibarPricing::starting($policy);
+            $data['price'] = $starting['price'] ?? 0;
+            $data['pricing_unit'] = $starting['unit'];
+
+            return $data;
+        }
+        if ($request->route('tour')?->zanzibar_pricing && app()->isProduction() && $data['is_published']
+            && ! ZanzibarPricing::supplierApproved($request->route('tour')->zanzibar_pricing)) {
+            throw ValidationException::withMessages(['zanzibar_pricing' => 'Verify the supplier rates and conditions before publishing.']);
+        }
+
+        if ($data['experience_type'] === 'safari') {
+            $shared = $data['shared_adult_price'] ?? null;
+            $private = $data['safari_private_price'] ?? null;
+            $rates = array_filter([$shared, $private], fn ($rate) => $rate !== null);
+
+            $data = array_diff_key($data, array_flip([
+                'shared_group_adult_price', 'shared_child_price', 'shared_infant_price',
+                'private_1_2_price', 'private_3_4_price', 'private_5_6_price', 'private_7_10_price',
+                'private_child_supplement', 'large_group_quote',
+            ]));
+
+            return array_replace($data, [
+                'shared_adult_price' => $shared,
+                'safari_private_price' => $private,
+                'shared_available' => $shared !== null || $private === null,
+                'private_available' => $private !== null,
+                'price' => $rates ? min($rates) : 0,
+            ]);
+        }
+
         if (! $request->has('shared_available') && ! $request->has('private_available')) {
             return $data;
         }
@@ -210,6 +385,10 @@ class TourController extends Controller
         $data['shared_available'] = $request->boolean('shared_available');
         $data['private_available'] = $request->boolean('private_available');
         $data['large_group_quote'] = $request->boolean('large_group_quote');
+
+        if (! empty($data['pricing_unit'])) {
+            return $data;
+        }
 
         $prices = $data['shared_available']
             ? [$data['shared_adult_price'] ?? null]

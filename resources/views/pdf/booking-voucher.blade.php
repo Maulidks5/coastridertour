@@ -36,24 +36,26 @@
 
     <table>
         <tr><td class="label">Guest name</td><td class="value">{{ $booking->full_name }}</td></tr>
-        <tr><td class="label">Service</td><td class="value">{{ $booking->tour->title }}</td></tr>
+        <tr><td class="label">Service</td><td class="value">{{ $acceptedQuote['tour'] ?? $booking->tour->title }}</td></tr>
         <tr><td class="label">Travel date</td><td class="value">{{ $booking->travel_date->format('F j, Y') }}</td></tr>
         <tr><td class="label">Booking option</td><td class="value">{{ $booking->tour->experience_type === 'safari' ? 'Tanzania safari' : ucfirst($booking->booking_type).' tour' }}</td></tr>
-        <tr><td class="label">Guests</td><td class="value">{{ $booking->adults }} adult(s), {{ $booking->children }} child(ren)@if($booking->children && $booking->children_ages) — ages {{ implode(', ', $booking->children_ages) }}@endif</td></tr>
+        <tr><td class="label">Guests</td><td class="value">{{ $booking->guestDescription() }}@if($booking->children && $booking->children_ages) — ages {{ implode(', ', $booking->children_ages) }}@endif</td></tr>
         <tr><td class="label">Pickup area</td><td class="value">{{ str($booking->pickup_zone)->replace('_', ' ')->title() }}</td></tr>
         <tr><td class="label">Hotel / meeting point</td><td class="value">{{ $booking->hotel ?: 'To be confirmed' }}</td></tr>
         @if($booking->special_requests)<tr><td class="label">Special request</td><td class="value">{{ $booking->special_requests }}</td></tr>@endif
     </table>
 
+    @if ($acceptedQuote)
+        <h2>Included services</h2><p>{!! nl2br(e($acceptedQuote['inclusions'])) !!}</p>
+        @if ($acceptedQuote['exclusions']) <h2>Excluded services</h2><p>{!! nl2br(e($acceptedQuote['exclusions'])) !!}</p> @endif
+    @endif
     <div class="total">
-        <div class="total-label">Total amount due on arrival</div>
-        <div class="amount">{{ $currency }} {{ number_format((float) $total, 2) }}</div>
-        <strong>Payment status: Unpaid — pay on arrival</strong>
+        <div class="total-label">Booking total</div>
+        <div class="amount">{{ $payment['currency'] }} {{ number_format($payment['total_minor'] / 100, 2) }}</div>
+        <p>Recorded payments: {{ $payment['currency'] }} {{ number_format($payment['paid_minor'] / 100, 2) }}</p>
+        <strong>Balance due: {{ $payment['currency'] }} {{ number_format($payment['balance_minor'] / 100, 2) }}</strong>
     </div>
-
-    <div class="notice">
-        Present this voucher on arrival. This document confirms your booking and the amount due for the service shown above. It is not a receipt or proof of payment. Hotel transfer is excluded unless it is explicitly included in the booking details.
-    </div>
+    <div class="notice">Present this voucher when you arrive. Keep your payment receipt for your records.</div>
 
     <div class="footer">
         Coast Rider Tour Company Limited<br>

@@ -1,9 +1,9 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
-import { Binoculars, BookOpen, CalendarCheck, CarFront, ChevronDown, ChevronRight, ExternalLink, FileText, FolderKanban, GalleryHorizontalEnd, Handshake, HelpCircle, Home, Images, LayoutDashboard, LogOut, MailQuestion, Menu, Plane, MessageSquareQuote, Settings2, UserRound, UsersRound, X } from "lucide-react";
+import { Binoculars, BookOpen, CalendarCheck, CarFront, ChevronDown, ChevronRight, ExternalLink, FileText, FolderKanban, GalleryHorizontalEnd, Handshake, Images, LayoutDashboard, LogOut, MailQuestion, Menu, MessageSquareQuote, Settings2, UserRound, UsersRound, X } from "lucide-react";
 
 type SharedProps = {
-  auth: { user: { name: string; email: string; isAdmin: boolean; role: string; canManageUsers: boolean } | null };
+  auth: { user: { name: string; email: string; isAdmin: boolean; role: string; canManageUsers: boolean; canManageBookings: boolean } | null };
   flash: { success: string | null };
   adminCounts: { newTransportRequests: number; newMessages: number };
 };
@@ -25,17 +25,14 @@ export function AdminLayout({ title, children }: { title: string; children: Reac
         { label: "Tours", href: "/admin/tours?type=tour", icon: BookOpen },
         { label: "Safaris", href: "/admin/tours?type=safari", icon: Binoculars },
         { label: "Tour categories", href: "/admin/cms/categories", icon: FolderKanban },
-        { label: "Travel guides", href: "/admin/guides", icon: BookOpen },
       ],
     },
     {
       label: "Website appearance",
       links: [
-        { label: "Homepage text", href: "/admin/cms/settings?section=homepage", icon: Home },
         { label: "Homepage hero", href: "/admin/cms/hero-slides", icon: GalleryHorizontalEnd },
-        { label: "Homepage sections", href: "/admin/cms/home", icon: FileText },
-        { label: "Page content", href: "/admin/cms/settings?section=pages", icon: FileText },
-        { label: "FAQs", href: "/admin/faqs", icon: HelpCircle },
+        { label: "Photo Collage", href: "/admin/cms/home/photos", icon: Images },
+        { label: "About page highlights", href: "/admin/cms/home", icon: FileText },
         { label: "Website media", href: "/admin/cms/media", icon: Images },
         { label: "Partners", href: "/admin/cms/partners", icon: Handshake },
       ],
@@ -45,8 +42,7 @@ export function AdminLayout({ title, children }: { title: string; children: Reac
       links: [
         { label: "Bookings", href: "/admin/bookings", icon: CalendarCheck },
         { label: "Transport requests", href: "/admin/transport-requests", icon: CarFront, count: adminCounts.newTransportRequests },
-        { label: "Flight enquiries", href: "/admin/flight-enquiries", icon: Plane },
-        { label: "Transport prices", href: "/admin/transport-routes", icon: CarFront },
+        ...(auth.user?.canManageBookings ? [{ label: "Transport prices", href: "/admin/transport-routes", icon: CarFront }] : []),
         { label: "Messages", href: "/admin/inquiries", icon: MailQuestion, count: adminCounts.newMessages },
         { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
       ],
@@ -55,7 +51,7 @@ export function AdminLayout({ title, children }: { title: string; children: Reac
       label: "System",
       links: [
         { label: "My account", href: "/admin/account", icon: UserRound },
-        { label: "Site settings", href: "/admin/cms/settings?section=general", icon: Settings2 },
+        { label: "Site settings", href: "/admin/cms/settings", icon: Settings2 },
         ...(auth.user?.canManageUsers ? [{ label: "Admin users", href: "/admin/users", icon: UsersRound }] : []),
       ],
     },
@@ -63,7 +59,10 @@ export function AdminLayout({ title, children }: { title: string; children: Reac
 
   function isActive(href: string) {
     const [hrefPath, hrefQuery] = href.split("?");
-    if (hrefQuery) return currentPath === hrefPath && page.url.split("?")[1] === hrefQuery;
+    if (hrefQuery) {
+      const currentQuery = new URLSearchParams(page.url.split("?")[1]);
+      return currentPath === hrefPath && [...new URLSearchParams(hrefQuery)].every(([key, value]) => currentQuery.get(key) === value);
+    }
     return currentPath === hrefPath || (hrefPath !== "/admin" && currentPath.startsWith(`${hrefPath}/`));
   }
 
@@ -78,7 +77,7 @@ export function AdminLayout({ title, children }: { title: string; children: Reac
 
   useEffect(() => {
     setMobileOpen(false);
-  }, [currentPath]);
+  }, [page.url]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -150,6 +149,7 @@ export function AdminLayout({ title, children }: { title: string; children: Reac
                         <Link
                           key={href}
                           href={href}
+                          aria-current={active ? "page" : undefined}
                           className={`group inline-flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                             active
                               ? "bg-[var(--blue-on-dark)] text-[var(--ocean)] shadow-lg shadow-cyan-950/20"

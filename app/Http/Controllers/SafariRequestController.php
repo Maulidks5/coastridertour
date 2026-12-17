@@ -3,9 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Mail\NewWebsiteSubmission;
+use App\Http\Requests\ZanzibarTravelRequest;
+use App\Support\ZanzibarPricing;
+use Illuminate\Http\JsonResponse;
 use App\Models\Booking;
 use App\Models\Tour;
 use App\Support\SendsSubmissionEmail;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -18,127 +22,204 @@ class SafariRequestController extends Controller
 {
     use SendsSubmissionEmail;
 
-    public function create(Request $request, Tour $tour): Response|RedirectResponse
+    public function create(Request $request, Tour $tour): Response
     {
-        abort_unless($tour->is_published && $tour->experience_type === 'safari', 404);
-
-        if (! $tour->shared_available || (float) ($tour->shared_adult_price ?? $tour->price) <= 0) {
-            return redirect()->route('contact', ['safari' => $tour->slug]);
-        }
+        $zanzibar = $request->route('service') === 'zanzibar';
+        abort_unless($tour->is_published && ! $tour->archived_at && ($zanzibar ? $tour->usesZanzibarQuotation() : $tour->experience_type === 'safari'), 404);
+        $safariRates = $zanzibar ? [] : $tour->safariRates();
+        $experience = $request->string('experience')->toString();
 
         return Inertia::render('Safaris/Request', [
-            'tour' => [
-                'slug' => $tour->slug,
-                'title' => $tour->title,
-                'duration' => $tour->duration,
-                'days' => max(1, (int) $tour->duration),
-                'location' => $tour->location,
-                'price' => (float) ($tour->shared_adult_price ?? $tour->price),
-                'groupPrice' => $tour->shared_group_adult_price !== null ? (float) $tour->shared_group_adult_price : null,
-                'childPrice' => (float) ($tour->shared_child_price ?? round($tour->price * .7, 2)),
-                'currency' => $tour->currency,
-                'image' => $tour->cover_image_path,
-                'parks' => match ($tour->slug) {
-                    'mikumi-day-safari-from-zanzibar' => ['Mikumi'],
-                    'nyerere-two-day-safari' => ['Nyerere'],
-                    'tarangire-day-safari' => ['Tarangire'],
-                    'ngorongoro-crater-day-safari' => ['Ngorongoro'],
-                    'serengeti-ngorongoro-four-day-safari' => ['Serengeti', 'Ngorongoro'],
-                    default => ['Tarangire', 'Serengeti', 'Ngorongoro'],
-                },
-            ],
+            'zanzibar' => $zanzibar,
+            'pricingPolicy' => $zanzibar ? ZanzibarPricing::publicPolicy($tour) : null,
+            'safariRates' => $safariRates,
+            'submissionKey' => (string) Str::uuid(),
+            'tour' => array_replace(
+                $tour->only(['slug', 'title', 'duration', 'departure_location', 'location', 'price', 'currency', 'cover_image_path', 'pricing_unit']),
+                $zanzibar ? [] : ['price' => $tour->safariStartingPrice()],
+            ),
             'defaults' => [
                 'date' => $request->string('date')->toString(),
-                'adults' => max(1, $request->integer('adults', 2)),
-                'children' => max(0, $request->integer('children', 0)),
+                'adults' => min(30, max(1, $request->integer('adults', 2))),
+                'children' => $zanzibar ? min(20, max(0, $request->integer('children', 0))) : 0,
+                ...($zanzibar ? [
+                    'infants' => min(20, max(0, $request->integer('infants', 0))),
+                    'ages' => array_values(array_slice($request->array('ages'), 0, 40)),
+                    'adult_ages' => array_values(array_slice($request->array('adult_ages'), 0, 30)),
+                    'experience' => $tour->pricing_unit === 'group' || $request->string('experience', 'shared')->toString() === 'private' ? 'private' : 'shared',
+                    'transfer' => $request->string('transfer', 'none')->toString(),
+                    'hotel_location' => $request->string('hotel_location')->toString(),
+                    'hotel' => $request->string('hotel')->limit(150, '')->toString(),
+                    'dropoff_location' => $request->string('dropoff_location')->toString(),
+                    'vehicles' => min(50, max(1, $request->integer('vehicles', 1))),
+                    'extras' => array_values(array_slice($request->array('extras'), 0, 15)),
+                ] : ['experience' => array_key_exists($experience, $safariRates) ? $experience : array_key_first($safariRates)]),
             ],
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function estimate(Request $request, Tour $tour, ZanzibarPricing $pricing): JsonResponse
     {
+        abort_unless($tour->is_published && ! $tour->archived_at && $tour->usesZanzibarQuotation(), 404);
+        $input = $request->validate(ZanzibarTravelRequest::rules($request, $tour));
+
+        return response()->json($pricing->estimate($tour, $input))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function store(Request $request, ZanzibarPricing $pricing): RedirectResponse
+    {
+        $zanzibar = $request->route('service') === 'zanzibar';
+        $slug = $request->validate(['tour_slug' => ['required', 'string', 'max:180']])['tour_slug'];
+        $tour = Tour::query()->published()->where('slug', $slug)->firstOrFail();
+        abort_unless($zanzibar ? $tour->usesZanzibarQuotation() : $tour->experience_type === 'safari', 404);
+        $quad = $zanzibar && $tour->pricing_unit === 'quad';
+        $safariRates = $zanzibar ? [] : $tour->safariRates();
+
         $data = $request->validate([
-            'tour_slug' => ['required', 'string', Rule::exists('tours', 'slug')->where('experience_type', 'safari')],
+            'submission_key' => ['required', 'uuid'],
             'name' => ['required', 'string', 'max:120'],
-            'preferred_contact' => ['required', Rule::in(['whatsapp', 'email'])],
-            'email' => ['nullable', 'required_if:preferred_contact,email', 'email', 'max:190'],
-            'whatsapp' => ['required', 'string', 'min:7', 'max:40', 'regex:/^[0-9+()\-\s]+$/'],
+            'email' => ['required', 'email', 'max:190'],
+            'whatsapp' => ['required', 'string', 'min:7', 'max:40', 'regex:/^\+?[0-9()\-\s]+$/'],
             'start_date' => ['required', 'date', 'after_or_equal:today'],
-            'days' => ['required', 'integer', 'min:1', 'max:30'],
             'adults' => ['required', 'integer', 'min:1', 'max:30'],
-            'children' => ['required', 'integer', 'min:0', 'max:20'],
-            'parks' => ['required', 'array', 'min:1'],
-            'parks.*' => ['string', Rule::in(['Mikumi', 'Nyerere', 'Serengeti', 'Ngorongoro', 'Tarangire', 'Lake Manyara', 'Not sure'])],
-            'accommodation' => ['required', Rule::in(['Budget', 'Mid-range', 'Luxury', 'Not sure'])],
-            'arrival_point' => ['required', Rule::in(['Zanzibar', 'Dar es Salaam', 'Arusha', 'Other', 'Not sure'])],
+            'children' => [$zanzibar ? 'required' : 'sometimes', 'integer', 'min:0', 'max:20'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'consent' => ['accepted'],
             'website' => ['nullable', 'max:0'],
+            ...($zanzibar ? ZanzibarTravelRequest::rules($request, $tour, true) : [
+                'experience' => ['sometimes', 'required', Rule::in(array_keys($safariRates))],
+            ]),
         ]);
 
-        $tour = Tour::query()->published()->where('experience_type', 'safari')->where('slug', $data['tour_slug'])->firstOrFail();
-        $adultPrice = (float) ($tour->shared_adult_price ?? $tour->price);
-        abort_if(! $tour->shared_available || $adultPrice <= 0, 422, 'Please contact us for a quote for this safari.');
-
-        if (($data['adults'] + $data['children']) >= 6 && $tour->shared_group_adult_price !== null) {
-            $adultPrice = (float) $tour->shared_group_adult_price;
+        $existing = Booking::withTrashed()->where('submission_key', $data['submission_key'])->first();
+        if ($existing) {
+            return $this->repeatedEnquiry($existing, $tour, $data['email']);
         }
-        $childPrice = (float) ($tour->shared_child_price ?? round($adultPrice * .7, 2));
-        $total = ($adultPrice * $data['adults']) + ($childPrice * $data['children']);
-        $plan = implode("\n", array_filter([
-            'Parks: '.implode(', ', $data['parks']),
-            "Accommodation: {$data['accommodation']}",
-            "Starting point: {$data['arrival_point']}",
-            filled($data['notes'] ?? null) ? "Guest notes: {$data['notes']}" : null,
-        ]));
 
-        $booking = $tour->bookings()->create([
-            'booking_type' => 'shared',
-            'estimated_price' => $total,
-            'estimated_currency' => $tour->currency,
-            'reference' => $this->newReference(),
-            'full_name' => trim($data['name']),
-            'email' => filled($data['email'] ?? null) ? trim($data['email']) : null,
-            'whatsapp' => trim($data['whatsapp']),
-            'preferred_contact' => $data['preferred_contact'],
+        $party = (int) $data['adults'] + (int) ($data['children'] ?? 0) + (int) ($data['infants'] ?? 0);
+        $hasVehicles = $zanzibar && ($quad || ! empty($data['vehicles']));
+        if ($hasVehicles && (! isset($data['participants']) || (int) $data['participants'] !== $party)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['participants' => 'Enter the total number of adult and younger travelers.']);
+        }
+
+        $snapshot = $zanzibar ? $pricing->estimate($tour, $data) : null;
+        $experience = $snapshot['experience'] ?? $data['experience'] ?? array_key_first($safariRates) ?? 'shared';
+        $safariRate = $safariRates[$experience] ?? null;
+        $safariSubtotal = $safariRate === null ? null : (int) round($safariRate * 100) * $party;
+        $subtotal = $snapshot['subtotal_minor'] ?? $safariSubtotal;
+        if ($snapshot && ! empty($data['activity_request'])) {
+            $snapshot['outstanding'][] = 'Additional activity request';
+        }
+        $options = $zanzibar ? [
+            'pricing_unit' => $tour->pricing_unit,
+            'transfer' => ZanzibarPricing::includesTransport($tour) ? 'included' : $data['transfer'],
+            'hotel_location' => $data['hotel_location'] ?? null,
+            'dropoff_location' => $data['dropoff_location'] ?? null,
+            'dropoff_details' => $data['dropoff_details'] ?? null,
+            'dietary' => $data['dietary'] ?? null,
+            'activity_request' => $data['activity_request'] ?? null,
+            'vehicles' => $data['vehicles'] ?? null,
+            'participants' => $data['participants'] ?? null,
+            'pricing_snapshot' => $snapshot,
+        ] : null;
+
+        $phone = preg_replace('/[^0-9]/', '', $data['whatsapp']);
+        $phone = str_starts_with($phone, '00') ? substr($phone, 2) : $phone;
+        if (! preg_match('/^[1-9][0-9]{6,14}$/', $phone)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['whatsapp' => 'Enter your number with its international country code.']);
+        }
+
+        $attributes = [
+            'booking_type' => $experience,
+            'enquiry_options' => $options,
+            'hotel' => $data['hotel'] ?? null,
+            'estimated_price' => $subtotal === null ? null : $subtotal / 100,
+            'estimated_currency' => $subtotal === null ? null : $tour->currency,
+            'submission_key' => $data['submission_key'],
+            'full_name' => $data['name'],
+            'email' => $data['email'],
+            'whatsapp' => $phone,
+            'preferred_contact' => 'email',
             'travel_date' => $data['start_date'],
-            'adults' => $data['adults'],
-            'children' => $data['children'],
-            'children_ages' => [],
-            'pickup_zone' => Str::snake($data['arrival_point']),
-            'hotel' => "Accommodation: {$data['accommodation']}",
-            'special_requests' => $plan,
+            'adults' => $zanzibar ? $data['adults'] : $party,
+            'children' => ZanzibarPricing::includesTransport($tour) ? (int) $data['children'] : count($snapshot['ages'] ?? []),
+            'children_ages' => $snapshot['ages'] ?? [],
+            'pickup_zone' => $tour->departure_location ? Str::snake($tour->departure_location) : 'not_sure',
+            'special_requests' => $data['notes'] ?? null,
             'status' => 'pending',
             'source' => 'website',
-        ]);
+        ];
+
+        for ($attempt = 0; ; $attempt++) {
+            try {
+                $booking = $tour->bookings()->create($attributes + ['reference' => $this->newReference($zanzibar ? 'CRT' : 'SAF')]);
+                break;
+            } catch (UniqueConstraintViolationException $error) {
+                $existing = Booking::withTrashed()->where('submission_key', $data['submission_key'])->first();
+                if ($existing) {
+                    return $this->repeatedEnquiry($existing, $tour, $data['email']);
+                }
+                if ($attempt >= 4) {
+                    throw $error;
+                }
+            }
+        }
 
         $this->sendSubmissionEmail(new NewWebsiteSubmission(
-            heading: 'New Safari Booking Request',
+            heading: $zanzibar ? 'New Zanzibar Tour Quote Request' : 'New Safari Quote Request',
             reference: $booking->reference,
             details: [
-                'Safari' => $tour->title,
+                ($zanzibar ? 'Zanzibar tour' : 'Safari') => $tour->title,
                 'Guest' => $booking->full_name,
                 'Email' => $booking->email,
-                'WhatsApp' => $booking->whatsapp,
-                'Start date' => $data['start_date'],
-                'Guests' => $data['adults'].' adult(s), '.$data['children'].' child(ren)',
-                'Parks' => $data['parks'],
-                'Accommodation' => $data['accommodation'],
-                'Starting point' => $data['arrival_point'],
-                'Estimated total' => $tour->currency.' '.number_format($total, 2),
+                'Phone / WhatsApp' => $booking->whatsapp,
+                'Departure' => $tour->departure_location ?? 'To be arranged',
+                'Preferred travel date' => $data['start_date'],
+                'Guests' => $zanzibar ? $data['adults'].' adult(s), '.$data['children'].' child(ren)' : $party.' traveller(s)',
+                'Experience requested' => ucfirst($booking->booking_type),
+                ...($zanzibar ? [
+                    'Transfer requested' => str_replace('_', ' ', $options['transfer']),
+                    'Hotel' => $booking->hotel,
+                    'Hotel location' => $options['hotel_location'],
+                    'Dietary requirements' => $options['dietary'],
+                    'Drop-off' => $options['dropoff_details'] ?? $options['dropoff_location'],
+                    'Additional activity' => $options['activity_request'],
+                    'Estimated subtotal' => isset($snapshot['subtotal_minor']) ? $tour->currency.' '.number_format($snapshot['subtotal_minor'] / 100, 2) : ZanzibarPricing::PENDING,
+                    'Outstanding charges' => implode(', ', $snapshot['outstanding']),
+                    'Quad participants' => $options['participants'],
+                    'Quads requested' => $options['vehicles'],
+                ] : [
+                    'Estimated total' => $subtotal === null ? 'To be confirmed' : $tour->currency.' '.number_format($subtotal / 100, 2),
+                ]),
+                'Special requests' => $data['notes'] ?? 'None',
             ],
             replyToAddress: $booking->email,
             replyToName: $booking->full_name,
         ));
 
+        Inertia::flash('bookingAnalytics', $zanzibar ? 'tour' : 'safari');
+
+        return $this->acknowledge($booking);
+    }
+
+    private function repeatedEnquiry(Booking $booking, Tour $tour, string $email): RedirectResponse
+    {
+        abort_if($booking->trashed() || $booking->tour_id != $tour->id
+            || strcasecmp((string) $booking->email, $email) !== 0, 409);
+
+        return $this->acknowledge($booking);
+    }
+
+    private function acknowledge(Booking $booking): RedirectResponse
+    {
         return redirect()->to(URL::temporarySignedRoute('bookings.success', now()->addDays(7), ['booking' => $booking]));
     }
 
-    private function newReference(): string
+    private function newReference(string $prefix): string
     {
         do {
-            $reference = 'SAF-'.now()->format('ymd').'-'.Str::upper(Str::random(6));
-        } while (Booking::query()->where('reference', $reference)->exists());
+            $reference = $prefix.'-'.now()->format('ymd').'-'.Str::upper(Str::random(6));
+        } while (Booking::withTrashed()->where('reference', $reference)->exists());
 
         return $reference;
     }

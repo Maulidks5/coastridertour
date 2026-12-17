@@ -1,5 +1,5 @@
-import { estimatePerAdult } from "@/lib/perAdultPricing";
-import { FormEvent, useMemo } from "react";
+import { estimateTourBooking } from "@/lib/tourBookingPrice";
+import { FormEvent } from "react";
 import { Head, Link, useForm } from "@inertiajs/react";
 import { Clock, MapPin, MessageCircle, ShieldCheck } from "lucide-react";
 import { Footer } from "@/Components/Footer";
@@ -36,22 +36,10 @@ export default function BookingCreate({ tour }: Props) {
         consent: false,
         website: "",
     });
-    const money = (value:number) => new Intl.NumberFormat("en-US", { style:"currency", currency:tour.currency, maximumFractionDigits:0 }).format(value);
-    const estimate = useMemo(() => {
-        if (rates) return estimatePerAdult(rates, data.adults, data.children_ages);
-        const payingChildren = data.children_ages.filter(age=>age>=4).length;
-        const infants = data.children_ages.length-payingChildren;
-        const payingGuests = data.adults+payingChildren;
-        const regularAdult = tour.pricing.sharedAdultPrice ?? tour.price;
-        const adult = payingGuests>=6 && tour.pricing.sharedGroupAdultPrice!==null ? tour.pricing.sharedGroupAdultPrice : regularAdult;
-        const child = tour.pricing.sharedChildPrice ?? regularAdult * .6;
-        const infant = tour.pricing.sharedInfantPrice ?? 0;
-        if (data.booking_type === "shared") return adult * data.adults + child * payingChildren + infant * infants;
-        const guests = data.adults + data.children;
-        const tier = tour.pricing.privateTiers.find(item => guests >= item.min && guests <= item.max);
-        if (!tier?.price) return null;
-        return tier.price + (tour.pricing.privateChildSupplement ?? 0) * data.children;
-    }, [data.adults, data.children, data.children_ages, data.booking_type, rates, tour]);
+    const money = (value:number) => new Intl.NumberFormat("en-US", { style:"currency", currency:tour.currency, maximumFractionDigits:2, minimumFractionDigits:0 }).format(value);
+    const estimate = estimateTourBooking(tour.pricing, tour.price, data.booking_type, data.adults, data.children_ages);
+    const childRate = tour.pricing.sharedChildPrice;
+    const infantRate = tour.pricing.sharedInfantPrice;
 
     function updateChildren(count: number) {
         setData((current) => ({
@@ -87,7 +75,7 @@ export default function BookingCreate({ tour }: Props) {
                             <GuestCountField label="Adults" min={1} max={30} value={data.adults} onChange={(value) => setData("adults", value)} error={errors.adults} />
                             <GuestCountField label="Children" min={0} max={20} value={data.children} onChange={updateChildren} error={errors.children} />
                         </div>
-                        {data.children > 0 && <Field label="Children's ages" error={errors.children_ages}><div className="flex flex-wrap gap-2">{data.children_ages.map((age,i)=><select key={i} value={age} onChange={e=>{const ages=[...data.children_ages];ages[i]=Number(e.target.value);setData("children_ages",ages)}} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">{Array.from({length:12},(_,n)=><option key={n} value={n}>Child {i+1}: {n}</option>)}</select>)}</div><p className="mt-2 text-xs text-slate-400">{rates ? "Infant rates apply at ages 0–2 and child rates at ages 3–11." : "Ages 0–3 are free. Child price applies from 4–11 years; guests aged 12+ are counted as adults."}</p></Field>}
+                        {data.children > 0 && <Field label="Children's ages" error={errors.children_ages}><div className="flex flex-wrap gap-2">{data.children_ages.map((age,i)=><select key={i} value={age} onChange={e=>{const ages=[...data.children_ages];ages[i]=Number(e.target.value);setData("children_ages",ages)}} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">{Array.from({length:12},(_,n)=><option key={n} value={n}>Child {i+1}: {n}</option>)}</select>)}</div><p className="mt-2 text-xs text-slate-400">{rates ? "Infant rates apply at ages 0–2 and child rates at ages 3–11." : "Infants are 0–3 years old and children are 4–11."}</p></Field>}
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Field label="Full name" error={errors.full_name}><input required autoComplete="name" value={data.full_name} onChange={e=>setData("full_name",e.target.value)} className={input} placeholder="Your full name" /></Field>
                             <Field label="WhatsApp number" error={errors.whatsapp}><input required autoComplete="tel" value={data.whatsapp} onChange={e=>setData("whatsapp",e.target.value)} className={input} placeholder="+255 ..." /></Field>
@@ -105,7 +93,7 @@ export default function BookingCreate({ tour }: Props) {
 
                 <aside className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-28">
                     <img src={tour.image} alt={tour.title} className="aspect-[4/3] w-full object-cover" />
-                    <div className="p-5"><h2 className="text-xl font-extrabold">{tour.title}</h2><div className="mt-4 space-y-2 text-sm text-slate-500"><p className="flex gap-2"><Clock className="h-4 w-4 text-[var(--turquoise)]" />{tour.duration}</p><p className="flex gap-2"><MapPin className="h-4 w-4 text-[var(--turquoise)]" />{tour.location}</p></div><div className="my-5 border-t border-slate-200" /><div className="flex items-end justify-between"><span className="text-sm text-slate-500">Estimated total</span><strong className="text-2xl text-[var(--ocean)]">{estimate!==null?money(estimate):"Confirm price"}</strong></div>{data.booking_type==="shared"&&<><p className="mt-2 text-xs text-slate-400">{money(tour.pricing.sharedAdultPrice ?? tour.price)} per adult{data.children>0?` · ${money(tour.pricing.sharedChildPrice ?? (tour.pricing.sharedAdultPrice ?? tour.price)*.6)} per child`:""}</p>{tour.pricing.sharedGroupAdultPrice!==null&&<p className="mt-1 text-xs font-semibold text-emerald-700">Group rate: {money(tour.pricing.sharedGroupAdultPrice)} per adult for 6+ paying guests</p>}</>}<p className="mt-2 text-xs text-slate-400">{(rates || groupLimit) && tour.pickupDetails ? tour.pickupDetails : "Hotel transfer is not included unless shown separately."}</p><a href={getWhatsAppLink(`Hello Coast Rider Tour Company Limited, I am interested in ${tour.title}.`,site)} target="_blank" rel="noopener noreferrer" className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-[#25D366] py-3 text-sm font-bold text-[#168a43]"><MessageCircle className="h-4 w-4" /> {site.whatsappNumber ? "Ask on WhatsApp" : "Contact us"}</a><div className="mt-4 flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="h-4 w-4 text-[var(--turquoise)]" /> Payment due on arrival</div></div>
+                    <div className="p-5"><h2 className="text-xl font-extrabold">{tour.title}</h2><div className="mt-4 space-y-2 text-sm text-slate-500"><p className="flex gap-2"><Clock className="h-4 w-4 text-[var(--turquoise)]" />{tour.duration}</p><p className="flex gap-2"><MapPin className="h-4 w-4 text-[var(--turquoise)]" />{tour.location}</p></div><div className="my-5 border-t border-slate-200" /><div className="flex items-end justify-between"><span className="text-sm text-slate-500">Estimated total</span><strong className="text-2xl text-[var(--ocean)]">{estimate!==null?money(estimate):"Confirm price"}</strong></div>{data.booking_type==="shared"&&<><p className="mt-2 text-xs text-slate-400">{money(tour.pricing.sharedAdultPrice ?? tour.price)} per adult{data.children > 0 && childRate !== null ? ` · ${money(childRate)} per child` : ""}{data.children > 0 && infantRate !== null ? ` · ${money(infantRate)} per infant` : ""}</p>{tour.pricing.sharedGroupAdultPrice!==null&&<p className="mt-1 text-xs font-semibold text-emerald-700">Group rate: {money(tour.pricing.sharedGroupAdultPrice)} per adult for 6+ paying guests</p>}</>}{data.booking_type === "private" && <p className="mt-2 text-xs text-slate-600">Private group total</p>}<p className="mt-2 text-xs text-slate-400">{(rates || groupLimit) && tour.pickupDetails ? tour.pickupDetails : "Hotel transfer is not included unless shown separately."}</p><a href={getWhatsAppLink(`Hello Coast Rider Tour Company Limited, I am interested in ${tour.title}.`,site)} target="_blank" rel="noopener noreferrer" className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-[#25D366] py-3 text-sm font-bold text-[#168a43]"><MessageCircle className="h-4 w-4" /> {site.whatsappNumber ? "Ask on WhatsApp" : "Contact us"}</a><div className="mt-4 flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="h-4 w-4 text-[var(--turquoise)]" /> Payment due on arrival</div></div>
                 </aside>
             </div>
         </main>

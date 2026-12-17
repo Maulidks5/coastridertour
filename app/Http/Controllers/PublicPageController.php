@@ -27,7 +27,7 @@ class PublicPageController extends Controller
             'values' => HomeContentItem::query()
                 ->where('section', 'why')
                 ->where('is_active', true)
-                ->whereIn('title', ['Experienced Local Guides', 'Reliable Private Transport', 'Personalized Experiences', 'Fast WhatsApp Support'])
+                ->whereIn('title', HomeContentItem::ABOUT_TITLES)
                 ->orderBy('sort_order')
                 ->get(['title', 'description', 'icon']),
         ]);
@@ -36,11 +36,10 @@ class PublicPageController extends Controller
     public function contact(Request $request): Response
     {
         $settings = SiteSetting::publicValues();
-        $trek = $request->string('trek')->trim()->toString();
         $safari = $request->string('safari')->trim()->toString();
         $tour = $request->string('tour')->trim()->toString();
-        $slug = $trek ?: ($safari ?: $tour);
-        $quoteType = $trek !== '' ? 'kilimanjaro' : ($safari !== '' ? 'safari' : 'tour');
+        $slug = $safari ?: $tour;
+        $quoteType = $safari !== '' ? 'safari' : 'tour';
         $quoteTitle = $slug === '' ? null : Tour::query()
             ->published()
             ->when($quoteType === 'tour',

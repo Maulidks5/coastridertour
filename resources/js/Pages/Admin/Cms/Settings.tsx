@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useState } from "react";
 import { Link, useForm, usePage } from "@inertiajs/react";
-import { Check, Contact, FileText, Globe2, Home, Save, Share2 } from "lucide-react";
+import { Check, Contact, FileText, Globe2, Save, Share2 } from "lucide-react";
 import { AdminLayout } from "@/Components/AdminLayout";
 import { AdminPageHeader } from "@/Components/AdminUi";
 
@@ -17,15 +17,14 @@ type Props = {
 };
 
 const groupMeta = {
-  general: { label: "General", description: "Brand, footer and default search metadata.", icon: Globe2 },
+  general: { label: "General", description: "Website name and footer description.", icon: Globe2 },
   contact: { label: "Contact", description: "Phone, WhatsApp, email and business location.", icon: Contact },
   social: { label: "Social media", description: "Links displayed in the website footer.", icon: Share2 },
-  homepage: { label: "Homepage", description: "Headings and marketing copy shown on the homepage.", icon: Home },
-  pages: { label: "Page content", description: "Headings and introductions for Tours, Safaris, About and Contact pages.", icon: FileText },
+  pages: { label: "Page content", description: "Headings and introductions for About and Contact.", icon: FileText },
 };
 
 export default function CmsSettings({ groups }: Props) {
-  const groupNames = Object.keys(groups);
+  const groupNames = Object.keys(groupMeta).filter((group) => groups[group]?.length);
   const page = usePage();
   const requestedGroup = new URLSearchParams(page.url.split("?")[1] ?? "").get("section");
   const initialGroup = requestedGroup && groupNames.includes(requestedGroup) ? requestedGroup : (groupNames[0] ?? "general");
@@ -48,7 +47,7 @@ export default function CmsSettings({ groups }: Props) {
 
   return (
     <AdminLayout title={currentMeta?.label ?? "Website settings"}>
-      <AdminPageHeader eyebrow={activeGroup === "homepage" || activeGroup === "pages" ? "Website content" : "Site settings"} title={currentMeta?.label ?? "Website settings"} description={`${currentMeta?.description ?? "Update website content without touching code."} Changes appear immediately after saving.`} />
+      <AdminPageHeader eyebrow={activeGroup === "pages" ? "Website content" : "Site settings"} title={currentMeta?.label ?? "Website settings"} description={`${currentMeta?.description ?? "Update website content without touching code."} Changes appear immediately after saving.`} />
 
       <form onSubmit={submit} className="mt-6 grid items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <nav className="grid gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:sticky lg:top-24">

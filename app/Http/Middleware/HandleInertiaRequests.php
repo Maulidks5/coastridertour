@@ -51,6 +51,7 @@ class HandleInertiaRequests extends Middleware
                     'isAdmin' => $request->user()->is_admin,
                     'role' => $request->user()->role,
                     'canManageUsers' => $request->user()->can('manage-users'),
+                    'canManageBookings' => $request->user()->can('manage-bookings'),
                 ] : null,
             ],
             'flash' => [

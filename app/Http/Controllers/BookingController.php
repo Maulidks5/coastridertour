@@ -21,6 +21,10 @@ class BookingController extends Controller
     {
         abort_unless($tour->is_published && ! in_array($tour->experience_type, ['safari', 'kilimanjaro'], true), 404);
 
+        if ($tour->usesZanzibarQuotation()) {
+            return to_route('tours.request', ['tour' => $tour, ...request()->only('date', 'adults', 'children')]);
+        }
+
         if ((float) $tour->price <= 0) {
             return redirect()->route('contact', ['tour' => $tour->slug]);
         }
@@ -47,6 +51,7 @@ class BookingController extends Controller
         $data = collect($request->validated())->except(['consent', 'website'])->all();
         $tour = Tour::query()->published()->whereNotIn('experience_type', ['safari', 'kilimanjaro'])->findOrFail($data['tour_id']);
 
+        abort_if($tour->usesZanzibarQuotation(), 422, 'Please request a quote for this tour.');
         abort_if((float) $tour->price <= 0, 422, 'Please contact us for a quote for this tour.');
 
         $available = $data['booking_type'] === 'shared' ? $tour->shared_available : $tour->private_available;
@@ -90,18 +95,31 @@ class BookingController extends Controller
             replyToName: $booking->full_name,
         ));
 
+        Inertia::flash('bookingAnalytics', 'tour');
+
         return redirect()->to(URL::temporarySignedRoute('bookings.success', now()->addDays(7), ['booking' => $booking]));
     }
 
     public function success(Booking $booking): Response
     {
-        $booking->load('tour:id,title,slug');
+        $booking->load('tour:id,title,slug,experience_type');
         $confirmed = $booking->hasConfirmedVoucher();
+        $isSafari = $booking->tour->experience_type === 'safari';
+        $hasVisibleQuote = $booking->quote_status === 'accepted'
+            || ($booking->quote_status === 'sent' && (! $isSafari || in_array($booking->status, ['pending', 'contacted'], true)));
+        $quote = $booking->usesQuotationWorkflow() && $hasVisibleQuote ? $booking->quote() : null;
+        $canAccept = $quote && $booking->quote_status === 'sent' && $quote['valid_until'] >= today()->toDateString()
+            && in_array($booking->status, ['pending', 'contacted'], true);
 
         return Inertia::render('Bookings/Success', [
             'booking' => [
                 'reference' => $booking->reference,
-                'tourTitle' => $booking->tour->title,
+                'tourTitle' => $booking->acceptedQuote()['tour'] ?? $booking->tour->title,
+                'isSafari' => $isSafari,
+                'payment' => $booking->paymentSummary(),
+                'quote' => $quote ? \Illuminate\Support\Arr::except($quote, ['recipient', 'guest', 'enquiry_pricing_snapshot']) : null,
+                'quoteStatus' => $quote ? $booking->quote_status : null,
+                'acceptUrl' => $canAccept ? URL::temporarySignedRoute('bookings.quote.accept', now()->parse($quote['valid_until'])->endOfDay(), ['booking' => $booking, 'revision' => $quote['revision']]) : null,
                 'tourSlug' => $booking->tour->slug,
                 'travelDate' => $booking->travel_date->format('F j, Y'),
                 'adults' => $booking->adults,
@@ -109,9 +127,12 @@ class BookingController extends Controller
                 'childrenAges' => $booking->children_ages ?? [],
                 'bookingType' => $booking->booking_type,
                 'pickupZone' => $booking->pickup_zone,
+                'transferRequest' => $booking->enquiry_options['transfer'] ?? null,
+                'pricingSnapshot' => $booking->enquiry_options['pricing_snapshot'] ?? null,
+                'hotelLocation' => $booking->enquiry_options['hotel_location'] ?? null,
                 'estimatedPrice' => $booking->estimated_price ? (float) $booking->estimated_price : null,
                 'estimatedCurrency' => $booking->estimated_currency,
-                'quotedPrice' => $booking->quoted_price ? (float) $booking->quoted_price : null,
+                'quotedPrice' => ((! $booking->usesQuotationWorkflow() || $confirmed) && $booking->quoted_price) ? (float) $booking->quoted_price : null,
                 'quotedCurrency' => $booking->quoted_currency,
                 'status' => $booking->status,
                 'voucherUrl' => $confirmed ? URL::temporarySignedRoute('bookings.voucher', now()->addMonths(6), ['booking' => $booking]) : null,

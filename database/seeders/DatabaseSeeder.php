@@ -317,36 +317,7 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        foreach ([
-            ['Airport / Seaport', 'Stone Town', 20, 30, 45, 70],
-            ['Airport / Seaport', 'Nungwi / Kendwa', 45, 55, 80, 130],
-            ['Airport / Seaport', 'Kiwengwa / Pwani Mchangani / Matemwe', 45, 55, 80, 130],
-            ['Airport / Seaport', 'Paje / Jambiani / Bwejuu', 50, 60, 90, 140],
-            ['Airport / Seaport', 'Kizimkazi / Makunduchi', 60, 70, 100, 160],
-            ['Stone Town', 'Nungwi / Kendwa', 45, 55, 80, 130],
-            ['Stone Town', 'Kiwengwa / Pwani Mchangani / Matemwe', 45, 55, 80, 130],
-            ['Stone Town', 'Paje / Jambiani / Bwejuu', 50, 60, 90, 140],
-            ['Nungwi / Kendwa', 'Paje / Jambiani / Bwejuu', 75, 90, 130, 210],
-        ] as $index => [$pickup, $destination, $sedan, $minivan, $van, $minibus]) {
-            \App\Models\TransportRoute::query()->updateOrCreate(
-                ['pickup_location' => $pickup, 'destination' => $destination],
-                [
-                    'currency' => 'USD',
-                    'sedan_price' => $sedan,
-                    'suv_minivan_price' => $minivan,
-                    'van_price' => $van,
-                    'minibus_price' => $minibus,
-                    'return_discount_percent' => 10,
-                    'night_surcharge' => 10,
-                    'night_start' => '22:00',
-                    'night_end' => '06:00',
-                    'child_seat_fee' => 5,
-                    'is_bidirectional' => true,
-                    'is_active' => true,
-                    'sort_order' => $index + 1,
-                ],
-            );
-        }
+        $this->call(CoastRiderTransferRoutesSeeder::class);
 
         $settings = [
             ['general','site_name','Website name','text','Coast Rider Tour Company Limited'],
@@ -364,7 +335,7 @@ class DatabaseSeeder extends Seeder
 
         \App\Models\HeroSlide::query()->update(['is_active' => false]);
         foreach ([
-            ['Nungwi · Zanzibar','Beautiful Zanzibar','White sand, turquoise water and unforgettable island moments.','/images/experiences/assad-hero-beach.webp','White sand, turquoise water and a traditional dhow in Zanzibar','center','Explore Zanzibar','/tours'],
+            ['Nungwi · Zanzibar','Beautiful Zanzibar','White sand, turquoise water and unforgettable island moments.','/images/experiences/coast-rider-zanzibar-hero-2200.webp','Aerial view of turquoise water along Zanzibar’s green coastline','center','Explore Zanzibar','/tours'],
             ['Tanzania Safari','Wild Tanzania','Meet Tanzania’s wildlife on a safari made simple.','/images/experiences/assad-hero-safari.webp','Elephant family crossing the Tanzania savannah','center','Explore Safaris','/safaris'],
             ['Culture & Heritage','Real Zanzibar','Discover Stone Town, island spices and local stories.','/images/experiences/assad-hero-culture.webp','Historic Stone Town alley with a traditional carved Zanzibar door','center','Explore Culture','/tours?category=culture-heritage'],
             ['Jozani Forest','Wild Jozani','Meet Zanzibar’s rare red colobus monkeys.','/images/experiences/assad-hero-jozani.webp','Zanzibar red colobus monkey in the green Jozani Forest','center','Explore Jozani','/tours/jozani-forest'],

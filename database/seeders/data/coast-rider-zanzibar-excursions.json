@@ -1,0 +1,690 @@
+[
+  {
+    "title": "Historic Stone Town Tour",
+    "slug": "historic-stone-town-tour",
+    "category": "culture-heritage",
+    "duration": "Half Day",
+    "destination": "Stone Town",
+    "photos": [
+      "stone-town-tour/cover.webp",
+      "stone-town-tour/gallery/historic-alley.webp",
+      "stone-town-tour/gallery/zanzibari-door.webp"
+    ],
+    "overview": "Follow the narrow lanes of the old trading town and see how its buildings, courtyards and markets reflect Zanzibar’s maritime history.",
+    "itinerary": [
+      "Meet your guide in the historic quarter",
+      "Walk past carved doorways and historic landmarks",
+      "Explore a market and finish near the waterfront"
+    ],
+    "information": "Busy markets and uneven lanes can make some sections challenging to navigate.",
+    "adult_rates": [
+      152,
+      89,
+      69,
+      57
+    ],
+    "child_rate": 29,
+    "price": 57,
+    "featured": true,
+    "illustrative": false
+  },
+  {
+    "title": "Spice Delight Tour",
+    "slug": "spice-delight-tour",
+    "category": "culture-heritage",
+    "duration": "Half Day",
+    "destination": "Central Zanzibar",
+    "photos": [
+      "spice-tour/gallery/spices.webp",
+      "spice-tour/gallery/breadfruit.webp",
+      "spice-tour/gallery/jackfruit.webp"
+    ],
+    "overview": "Explore a spice farm with a guide and learn to recognize fragrant crops before they reach the kitchen.",
+    "itinerary": [
+      "Visit a working plantation",
+      "See how spices grow and are prepared",
+      "Sample seasonal tropical fruit where available"
+    ],
+    "information": "The crops and fruit available vary throughout the year.",
+    "adult_rates": [
+      135,
+      72,
+      50,
+      39
+    ],
+    "child_rate": 20,
+    "price": 39,
+    "featured": true,
+    "illustrative": false
+  },
+  {
+    "title": "Prison Island Tour",
+    "slug": "prison-island-half-day-tour",
+    "category": "culture-heritage",
+    "duration": "Half Day",
+    "destination": "Changuu Island",
+    "photos": [
+      "prison-island-nakupenda/gallery/giant-tortoise-portrait.webp",
+      "stone-town-prison-island/gallery/boat-crossing.webp",
+      "stone-town-prison-island/gallery/tortoise-sanctuary.webp"
+    ],
+    "overview": "Cross from Stone Town to Changuu and explore the island’s past and its giant tortoise sanctuary.",
+    "itinerary": [
+      "Meet near the Stone Town waterfront",
+      "Cross by boat and learn about the island’s history",
+      "Observe giant tortoises from a respectful distance"
+    ],
+    "information": "Boat crossings depend on sea conditions. Follow sanctuary rules and avoid feeding or touching animals.",
+    "adult_rates": [
+      190,
+      114,
+      86,
+      71
+    ],
+    "child_rate": 36,
+    "price": 71,
+    "featured": true,
+    "illustrative": false
+  },
+  {
+    "title": "Jozani Forest National Park",
+    "slug": "jozani-forest-national-park",
+    "category": "nature-wildlife",
+    "duration": "Half Day",
+    "destination": "Jozani",
+    "photos": [
+      "jozani-forest/cover.webp",
+      "excursion-photos/jozani-mangroves.webp",
+      "jozani-forest/gallery/red-colobus-branch.webp"
+    ],
+    "overview": "Discover the coastal forest and mangrove habitats that make Jozani a distinctive part of Zanzibar.",
+    "itinerary": [
+      "Start with a guided forest walk",
+      "Look for red colobus monkeys without disturbing them",
+      "Explore the mangroves where access permits"
+    ],
+    "information": "Wildlife sightings vary. Closed shoes are useful on muddy or uneven paths.",
+    "adult_rates": [
+      88,
+      51,
+      41,
+      35
+    ],
+    "child_rate": 18,
+    "price": 35,
+    "featured": true,
+    "illustrative": false
+  },
+  {
+    "title": "Muyuni Village Tour",
+    "slug": "muyuni-village-tour",
+    "category": "culture-heritage",
+    "duration": "Half Day",
+    "destination": "Muyuni",
+    "photos": [
+      "excursion-photos/village-tour.webp",
+      "spice-tour/gallery/jackfruit.webp"
+    ],
+    "overview": "Spend a half day learning about village life in southern Zanzibar, with stops arranged with community consent.",
+    "itinerary": [
+      "Meet your local guide",
+      "Walk through selected village areas",
+      "Learn about everyday traditions from willing hosts"
+    ],
+    "information": "Ask before taking photos. The itinerary depends on local participation.",
+    "adult_rates": [
+      110,
+      60,
+      45,
+      36
+    ],
+    "child_rate": 18,
+    "price": 36,
+    "featured": false,
+    "illustrative": true
+  },
+  {
+    "title": "Swahili Food Experience",
+    "slug": "swahili-food-experience",
+    "category": "food-local-experiences",
+    "duration": "Half Day with Lunch",
+    "destination": "Zanzibar",
+    "photos": [
+      "excursion-photos/tanzanian-pilau.webp",
+      "excursion-photos/swahili-cooking-class.webp",
+      "excursion-photos/darajani-market.webp"
+    ],
+    "overview": "Get to know Zanzibar’s ingredients through traditional Swahili cooking, with lunch planned as part of the experience.",
+    "itinerary": [
+      "Meet your host and discuss ingredients",
+      "Learn about traditional preparation and cooking",
+      "Sit down for a Swahili lunch"
+    ],
+    "information": "Share dietary needs before booking. Specific menus and dietary accommodations require confirmation.",
+    "adult_rates": [
+      160,
+      87,
+      63,
+      50
+    ],
+    "child_rate": 26,
+    "price": 50,
+    "featured": false,
+    "illustrative": true
+  },
+  {
+    "title": "Taste of North Zanzibar",
+    "slug": "taste-of-north-zanzibar",
+    "category": "food-local-experiences",
+    "duration": "Full Day",
+    "destination": "Northern Zanzibar",
+    "photos": [
+      "nungwi-turtles-sunset/gallery/nungwi-beach.webp",
+      "nungwi-turtles-sunset/gallery/dhow-beach.webp",
+      "nungwi-turtles-sunset/gallery/sunset-shore.webp"
+    ],
+    "overview": "Discover how northern Zanzibar’s coastal scenery and village traditions shape life along the shore.",
+    "itinerary": [
+      "Explore a northern village with your guide",
+      "Visit selected coastal viewpoints",
+      "Finish with a short walk by the shore"
+    ],
+    "information": "The stops depend on local access and the day’s conditions.",
+    "adult_rates": [
+      212,
+      113,
+      82,
+      63
+    ],
+    "child_rate": 32,
+    "price": 63,
+    "featured": false,
+    "illustrative": false
+  },
+  {
+    "title": "Zanzibar Women & Creative Handcrafts",
+    "slug": "zanzibar-women-creative-handcrafts",
+    "category": "food-local-experiences",
+    "duration": "Full Day with Lunch",
+    "destination": "Zanzibar",
+    "photos": [
+      "excursion-photos/zanzibar-handcraft.webp",
+      "stone-town-tour/gallery/street-life.webp"
+    ],
+    "overview": "Learn about local handicrafts through a proposed visit with women artisans, with lunch planned.",
+    "itinerary": [
+      "Meet participating artisans if the visit is available",
+      "Watch a craft demonstration and discuss the materials",
+      "Break for lunch"
+    ],
+    "information": "The venue, participating artisans and community partnership require confirmation.",
+    "adult_rates": [
+      134,
+      84,
+      66,
+      56
+    ],
+    "child_rate": 23,
+    "price": 56,
+    "featured": false,
+    "illustrative": true
+  },
+  {
+    "title": "Zanzibar Traditions & People",
+    "slug": "zanzibar-traditions-people",
+    "category": "culture-heritage",
+    "duration": "Full Day",
+    "destination": "Zanzibar",
+    "photos": [
+      "excursion-photos/darajani-market.webp",
+      "stone-town-tour/gallery/zanzibari-door.webp",
+      "excursion-photos/zanzibar-handcraft.webp"
+    ],
+    "overview": "Spend a day exploring everyday Zanzibar through conversations, local traditions and visits arranged with community consent.",
+    "itinerary": [
+      "Meet your local guide",
+      "Visit selected community spaces and learn about everyday traditions",
+      "Leave time for questions and discussion"
+    ],
+    "information": "Ask permission before photographing people or entering private spaces.",
+    "adult_rates": [
+      134,
+      84,
+      66,
+      56
+    ],
+    "child_rate": 27,
+    "price": 56,
+    "featured": false,
+    "illustrative": false
+  },
+  {
+    "title": "Uzi Island & Muyuni Village Tour",
+    "slug": "uzi-island-muyuni-village-tour",
+    "category": "combination-tours",
+    "duration": "Full Day",
+    "destination": "Uzi Island and Muyuni",
+    "photos": [
+      "excursion-photos/jozani-mangroves.webp",
+      "excursion-photos/village-tour.webp"
+    ],
+    "overview": "Pair Uzi Island’s natural surroundings with a guided visit to Muyuni village.",
+    "itinerary": [
+      "Explore the accessible areas of Uzi Island",
+      "Walk through selected parts of Muyuni",
+      "Talk with local hosts where arrangements allow"
+    ],
+    "information": "Uzi access depends on tides and road conditions. The sequence may change.",
+    "adult_rates": [
+      144,
+      83,
+      64,
+      52
+    ],
+    "child_rate": 26,
+    "price": 52,
+    "featured": false,
+    "illustrative": true
+  },
+  {
+    "title": "Behind the Scenes of Uzi Island",
+    "slug": "behind-the-scenes-of-uzi-island",
+    "category": "culture-heritage",
+    "duration": "Full Day",
+    "destination": "Uzi Island",
+    "photos": [
+      "excursion-photos/village-tour.webp",
+      "excursion-photos/jozani-mangroves.webp"
+    ],
+    "overview": "Take a closer look at daily life on Uzi Island and the natural surroundings that sustain its communities.",
+    "itinerary": [
+      "Explore the island with a local guide",
+      "Walk through accessible village and coastal areas",
+      "Learn about everyday traditions from willing hosts"
+    ],
+    "information": "Access is tide-dependent. Confirm arrangements before travel.",
+    "adult_rates": [
+      164,
+      96,
+      81,
+      69
+    ],
+    "child_rate": 35,
+    "price": 69,
+    "featured": false,
+    "illustrative": true
+  },
+  {
+    "title": "Menai Bay Dhow Adventure",
+    "slug": "menai-bay-dhow-day-adventure",
+    "category": "marine-experiences",
+    "duration": "Full Day with Lunch",
+    "destination": "Menai Bay",
+    "photos": [
+      "safari-blue/gallery/dhow-red-sail.webp",
+      "safari-blue/cover.webp",
+      "safari-blue/gallery/snorkeling.webp",
+      "safari-blue/gallery/seafood.webp"
+    ],
+    "overview": "Sail through Menai Bay on a traditional dhow, with opportunities to snorkel and explore a sandbank before lunch.",
+    "itinerary": [
+      "Board a dhow and head into the bay",
+      "Snorkel or visit a sandbank where suitable",
+      "Break for lunch and return to shore"
+    ],
+    "information": "Stops depend on tides, weather and sea conditions. Boat and safety arrangements require confirmation.",
+    "adult_rates": [
+      194,
+      143,
+      131,
+      119
+    ],
+    "child_rate": 58,
+    "price": 119,
+    "featured": true,
+    "illustrative": false
+  },
+  {
+    "title": "Stone Town & Spice Tour",
+    "slug": "stone-town-and-spice-tour",
+    "category": "combination-tours",
+    "duration": "Full Day",
+    "destination": "Stone Town and central Zanzibar",
+    "photos": [
+      "stone-town-spice-tour/gallery/stone-town-waterfront.webp",
+      "spice-tour/gallery/cloves.webp",
+      "excursion-photos/darajani-market.webp"
+    ],
+    "overview": "See how the island’s spice-growing traditions connect with the history of Stone Town.",
+    "itinerary": [
+      "Walk through Stone Town’s historic lanes",
+      "Travel to a spice plantation",
+      "See selected crops and learn about their uses"
+    ],
+    "information": "The guide may reverse the order to suit access and travel time.",
+    "adult_rates": [
+      186,
+      108,
+      84,
+      68
+    ],
+    "child_rate": 34,
+    "price": 68,
+    "featured": false,
+    "illustrative": false
+  },
+  {
+    "title": "Stone Town & Prison Island",
+    "slug": "stone-town-and-prison-island",
+    "category": "combination-tours",
+    "duration": "Full Day",
+    "destination": "Stone Town and Changuu Island",
+    "photos": [
+      "stone-town-prison-island/cover.webp",
+      "stone-town-prison-island/gallery/boat-crossing.webp",
+      "stone-town-prison-island/gallery/giant-tortoise.webp"
+    ],
+    "overview": "Pair a walk through historic Stone Town with a boat excursion to Changuu Island.",
+    "itinerary": [
+      "Walk through the historic quarter",
+      "Cross by boat to Changuu",
+      "Explore island history and observe tortoises responsibly"
+    ],
+    "information": "The crossing depends on sea conditions. Avoid touching or feeding animals.",
+    "adult_rates": [
+      222,
+      132,
+      118,
+      106
+    ],
+    "child_rate": 53,
+    "price": 106,
+    "featured": false,
+    "illustrative": false
+  },
+  {
+    "title": "Stone Town & Jozani Forest",
+    "slug": "stone-town-and-jozani-forest",
+    "category": "combination-tours",
+    "duration": "Full Day",
+    "destination": "Stone Town and Jozani",
+    "photos": [
+      "stone-town-tour/gallery/waterfront.webp",
+      "jozani-forest/gallery/red-colobus-forest.webp",
+      "excursion-photos/jozani-mangroves.webp"
+    ],
+    "overview": "Combine Stone Town’s architecture and trading history with a guided walk through Jozani’s coastal forest.",
+    "itinerary": [
+      "Explore Stone Town on foot",
+      "Travel to Jozani for a guided forest walk",
+      "Visit the mangroves if conditions allow"
+    ],
+    "information": "Wildlife sightings vary. Bring shoes suitable for town streets and forest paths.",
+    "adult_rates": [
+      184,
+      114,
+      92,
+      78
+    ],
+    "child_rate": 40,
+    "price": 78,
+    "featured": false,
+    "illustrative": false
+  },
+  {
+    "title": "Spice Tour & Prison Island",
+    "slug": "spice-tour-and-prison-island",
+    "category": "combination-tours",
+    "duration": "Full Day",
+    "destination": "Central Zanzibar and Changuu Island",
+    "photos": [
+      "spice-tour/gallery/cloves.webp",
+      "stone-town-prison-island/gallery/boat-crossing.webp",
+      "prison-island-nakupenda/gallery/giant-tortoise-portrait.webp"
+    ],
+    "overview": "Explore a spice plantation inland and take a boat to Changuu Island to learn about its history and sanctuary.",
+    "itinerary": [
+      "Visit the spice farm and discover seasonal crops",
+      "Transfer to the waterfront for the boat crossing",
+      "Explore Changuu and its history"
+    ],
+    "information": "The island leg depends on sea conditions. Follow sanctuary guidance.",
+    "adult_rates": [
+      209,
+      124,
+      96,
+      81
+    ],
+    "child_rate": 40,
+    "price": 81,
+    "featured": false,
+    "illustrative": false
+  },
+  {
+    "title": "Spice Tour & Jozani Forest",
+    "slug": "spice-tour-and-jozani-forest",
+    "category": "combination-tours",
+    "duration": "Full Day",
+    "destination": "Central Zanzibar and Jozani",
+    "photos": [
+      "spice-tour/gallery/breadfruit.webp",
+      "jozani-forest/gallery/red-colobus-forest.webp",
+      "excursion-photos/jozani-mangroves.webp"
+    ],
+    "overview": "Explore the cultivated landscapes of a spice farm and the native forest and mangroves of Jozani in one day.",
+    "itinerary": [
+      "Discover spices with a plantation guide",
+      "Travel to Jozani for a forest walk",
+      "Explore the mangroves if accessible"
+    ],
+    "information": "Wildlife sightings vary. Plantation activities depend on the season.",
+    "adult_rates": [
+      174,
+      99,
+      79,
+      65
+    ],
+    "child_rate": 33,
+    "price": 65,
+    "featured": false,
+    "illustrative": false
+  },
+  {
+    "title": "Spice Tour & Muyuni Village",
+    "slug": "spice-tour-and-muyuni-village",
+    "category": "combination-tours",
+    "duration": "Full Day",
+    "destination": "Central Zanzibar and Muyuni",
+    "photos": [
+      "spice-tour/gallery/jackfruit.webp",
+      "excursion-photos/village-tour.webp",
+      "spice-tour/gallery/spices.webp"
+    ],
+    "overview": "Pair a guided introduction to spice cultivation with a visit to Muyuni to learn about everyday village traditions.",
+    "itinerary": [
+      "Explore a working spice farm",
+      "Travel south to Muyuni",
+      "Visit community spaces by arrangement"
+    ],
+    "information": "Community visits depend on local participation. Ask before taking photos.",
+    "adult_rates": [
+      158,
+      95,
+      70,
+      56
+    ],
+    "child_rate": 28,
+    "price": 56,
+    "featured": false,
+    "illustrative": true
+  },
+  {
+    "title": "Jozani Forest & Prison Island",
+    "slug": "jozani-forest-and-prison-island",
+    "category": "combination-tours",
+    "duration": "Full Day",
+    "destination": "Jozani and Changuu Island",
+    "photos": [
+      "jozani-forest/gallery/red-colobus-forest.webp",
+      "stone-town-prison-island/gallery/giant-tortoise.webp",
+      "stone-town-prison-island/gallery/boat-crossing.webp"
+    ],
+    "overview": "Take a forest walk at Jozani and a boat excursion to Changuu, with opportunities for responsible wildlife viewing.",
+    "itinerary": [
+      "Walk through Jozani’s forest with a guide",
+      "Travel to the waterfront and cross to Changuu",
+      "Explore the island’s history and sanctuary"
+    ],
+    "information": "Boat access and wildlife sightings depend on conditions. Give animals space.",
+    "adult_rates": [
+      200,
+      137,
+      110,
+      92
+    ],
+    "child_rate": 43,
+    "price": 92,
+    "featured": false,
+    "illustrative": false
+  },
+  {
+    "title": "Jozani Forest & Muyuni Village",
+    "slug": "jozani-forest-and-muyuni-village",
+    "category": "combination-tours",
+    "duration": "Full Day",
+    "destination": "Jozani and Muyuni",
+    "photos": [
+      "jozani-forest/gallery/blue-monkey.webp",
+      "excursion-photos/village-tour.webp",
+      "excursion-photos/jozani-mangroves.webp"
+    ],
+    "overview": "Combine a guided forest walk with a respectful introduction to everyday village life in southern Zanzibar.",
+    "itinerary": [
+      "Explore Jozani with a guide",
+      "Travel to Muyuni",
+      "Visit selected village spaces with local consent"
+    ],
+    "information": "Wildlife sightings vary and village stops are arranged in advance.",
+    "adult_rates": [
+      185,
+      108,
+      84,
+      70
+    ],
+    "child_rate": 35,
+    "price": 70,
+    "featured": false,
+    "illustrative": true
+  },
+  {
+    "title": "Stone Town & Freddie Mercury Museum",
+    "slug": "stone-town-freddie-mercury-museum",
+    "category": "culture-heritage",
+    "duration": "Half Day",
+    "destination": "Stone Town",
+    "photos": [
+      "excursion-photos/freddie-mercury-museum.webp",
+      "stone-town-tour/gallery/historic-alley.webp",
+      "stone-town-tour/gallery/zanzibari-door.webp"
+    ],
+    "overview": "Explore the historic lanes of Stone Town and plan a visit to the Freddie Mercury Museum.",
+    "itinerary": [
+      "Walk through Stone Town with your guide",
+      "Learn about the district’s architecture and history",
+      "Visit the museum if access is confirmed"
+    ],
+    "information": "Confirm museum opening and admission arrangements before travel.",
+    "adult_rates": [
+      162,
+      99,
+      79,
+      67
+    ],
+    "child_rate": 39,
+    "price": 67,
+    "featured": false,
+    "illustrative": false
+  },
+  {
+    "title": "Masingini Forest Private Hiking",
+    "slug": "masingini-forest-private-hiking",
+    "category": "nature-wildlife",
+    "duration": "Half Day",
+    "destination": "Masingini Forest",
+    "photos": [
+      "jozani-forest/gallery/tropical-foliage.webp",
+      "excursion-photos/jozani-mangroves.webp"
+    ],
+    "overview": "Take a guided private hike through Masingini and explore Zanzibar’s forest landscapes at a pace suited to your group.",
+    "itinerary": [
+      "Meet your guide and discuss the route",
+      "Hike along suitable forest trails",
+      "Pause at viewpoints where conditions allow"
+    ],
+    "information": "Confirm the trail difficulty and access with your guide. Wear closed shoes and carry water.",
+    "adult_rates": [
+      179,
+      93,
+      64,
+      50
+    ],
+    "child_rate": 28,
+    "price": 50,
+    "featured": false,
+    "illustrative": true
+  },
+  {
+    "title": "Private Sunset Dinner Cruise",
+    "slug": "private-sunset-dinner-dhow-cruise",
+    "category": "marine-experiences",
+    "duration": "Half Day (Evening)",
+    "destination": "Zanzibar coast",
+    "photos": [
+      "private-sunset-dinner-cruise/cover.webp",
+      "private-sunset-dinner-cruise/gallery/ocean-horizon.webp",
+      "private-sunset-dinner-cruise/gallery/seaside-table.webp"
+    ],
+    "overview": "Spend an evening on a private boat cruise timed around sunset, with a dinner experience to be arranged.",
+    "itinerary": [
+      "Meet the crew and board",
+      "Sail along the coast near sunset",
+      "Enjoy the planned dinner experience and return"
+    ],
+    "information": "Departure and dinner arrangements require confirmation. Sailing depends on sea conditions.",
+    "adult_rates": [
+      525,
+      263,
+      175,
+      135
+    ],
+    "child_rate": 50,
+    "price": 135,
+    "featured": true,
+    "illustrative": true
+  },
+  {
+    "title": "Design Your Day Private Tour",
+    "slug": "design-your-day-zanzibar-private-tour",
+    "category": "private-tailor-made-tours",
+    "duration": "Full Day",
+    "destination": "Zanzibar",
+    "photos": [
+      "design-your-day-private-tour/gallery/ocean-adventure.webp",
+      "design-your-day-private-tour/gallery/stone-town.webp",
+      "design-your-day-private-tour/gallery/jozani-forest.webp",
+      "design-your-day-private-tour/gallery/spice-farm.webp"
+    ],
+    "overview": "Plan a full day around the places and experiences your group most wants to see in Zanzibar.",
+    "itinerary": [
+      "Share your preferred destinations and interests",
+      "Agree a realistic route and pace with the team",
+      "Review the proposed itinerary and quotation"
+    ],
+    "information": "The group-rate interpretation requires confirmation. Attractions, meals and admissions are confirmed individually.",
+    "adult_rates": null,
+    "child_rate": null,
+    "price": 239,
+    "featured": false,
+    "illustrative": false
+  }
+]

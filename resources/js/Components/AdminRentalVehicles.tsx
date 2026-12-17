@@ -1,6 +1,16 @@
 import { type FormEvent, type ReactNode } from "react";
 import { useForm } from "@inertiajs/react";
-import { type RentalVehicle } from "@/Components/CarRental";
+
+export type RentalVehicle = {
+  id: number;
+  name: string;
+  passengers: number;
+  image: string;
+  isIllustration: boolean;
+  currency: string;
+  selfDriveRate: number | null;
+  withDriverRate: number | null;
+};
 
 const input = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-[var(--ocean)]";
 

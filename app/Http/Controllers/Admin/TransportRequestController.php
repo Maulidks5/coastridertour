@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\TransportRequest;
 use App\Mail\TransportConfirmationMail;
+use App\Support\TransferPricing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -79,13 +80,13 @@ class TransportRequestController extends Controller
         ]);
     }
 
-    public function show(TransportRequest $transportRequest): Response
+    public function show(Request $request, TransportRequest $transportRequest): Response
     {
         return Inertia::render('Admin/Transport/Show', [
             'request' => [
                 'reference' => $transportRequest->reference, 'fullName' => $transportRequest->full_name,
                 'phone' => $transportRequest->phone, 'email' => $transportRequest->email,
-                'serviceType' => str($transportRequest->service_type)->replace('-', ' ')->title()->toString(),
+                'serviceType' => TransferPricing::TYPE_LABELS[$transportRequest->price_breakdown['type'] ?? ''] ?? str($transportRequest->service_type)->replace('-', ' ')->title()->toString(),
                 'tripType' => str($transportRequest->trip_type)->replace('-', ' ')->title()->toString(),
                 'rentalMode' => $transportRequest->rentalModeLabel(),
                 'hireDuration' => $transportRequest->hire_duration ? str($transportRequest->hire_duration)->replace('-', ' ')->title()->toString() : null,
@@ -97,6 +98,9 @@ class TransportRequestController extends Controller
                 'passengers' => $transportRequest->passengers, 'luggage' => $transportRequest->luggage,
                 'childSeats' => $transportRequest->child_seats, 'requestedVehicle' => $transportRequest->vehicle_category,
                 'airportDirection' => $transportRequest->airport_direction, 'flightNumber' => $transportRequest->flight_number,
+                'hotelName' => $transportRequest->hotel_name,
+                'returnFlightNumber' => $transportRequest->return_flight_number,
+                'pricingSnapshot' => isset($transportRequest->price_breakdown['version']) ? $transportRequest->price_breakdown : null,
                 'notes' => $transportRequest->notes, 'estimatedPrice' => $transportRequest->estimated_price !== null ? (float) $transportRequest->estimated_price : null,
                 'estimatedCurrency' => $transportRequest->estimated_currency, 'status' => $transportRequest->status,
                 'quoteAmount' => $transportRequest->quote_amount, 'quoteCurrency' => $transportRequest->quote_currency,
@@ -110,6 +114,7 @@ class TransportRequestController extends Controller
                         : null,
             ],
             'statuses' => ['new', 'quoted', 'accepted', 'confirmed', 'completed', 'cancelled'],
+            'canManage' => $request->user()->can('manage-bookings'),
         ]);
     }
 
@@ -117,7 +122,7 @@ class TransportRequestController extends Controller
     {
         $validated = $request->validate([
             'status' => ['required', Rule::in(['new', 'quoted', 'accepted', 'confirmed', 'completed', 'cancelled'])],
-            'quote_amount' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'quote_amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999'],
             'quote_currency' => ['nullable', Rule::in(['USD', 'TZS', 'EUR', 'GBP'])],
             'vehicle_type' => ['nullable', 'string', 'max:120'],
             'vehicle_capacity' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -136,6 +141,24 @@ class TransportRequestController extends Controller
             ]);
             if ($confirming && ($transportRequest->quote_amount ?? $transportRequest->estimated_price) === null) {
                 throw ValidationException::withMessages(['quote_amount' => 'Enter a final price before confirming this transfer.']);
+            }
+            if ($confirming && ($transportRequest->price_breakdown['outstanding'] ?? []) && ! $isQuote) {
+                throw ValidationException::withMessages(['quote_amount' => 'Review the outstanding services and enter the final total.']);
+            }
+            if ($confirming && isset($transportRequest->price_breakdown['version'])
+                && $transportRequest->vehicle_capacity !== null && $transportRequest->vehicle_capacity < $transportRequest->passengers) {
+                throw ValidationException::withMessages(['vehicle_capacity' => 'Confirm a vehicle or combined capacity that fits the group.']);
+            }
+            if ($isQuote) {
+                $transportRequest->quote_snapshot = [
+                    'currency' => $transportRequest->quote_currency ?? 'USD',
+                    'total_minor' => (int) round((float) $transportRequest->quote_amount * 100),
+                    'vehicle' => $transportRequest->vehicle_type,
+                    'capacity' => $transportRequest->vehicle_capacity,
+                    'inclusions' => $transportRequest->quote_inclusions,
+                    'enquiry' => $transportRequest->price_breakdown,
+                    'recorded_at' => now()->toIso8601String(),
+                ];
             }
             $transportRequest->save();
 

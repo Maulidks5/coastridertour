@@ -1,9 +1,16 @@
+export type TourPricingUnit = 'person' | 'quad' | 'group';
+
 export type TourCardData = {
     slug: string;
     title: string;
     description: string;
     duration: string;
     location: string;
+    departure?: string | null;
+    groupCapacity?: number | null;
+    adultMinimum?: number | null;
+    pricingUnit?: TourPricingUnit | null;
+    safariType?: string | null;
     rating: number;
     reviewsCount: number;
     price: number;
@@ -13,7 +20,12 @@ export type TourCardData = {
     experienceType: string;
     minimumAge: number | null;
     difficulty: string | null;
-    pricing?: Pick<TourPricing, "perAdultRates" | "fixedGroupGuestLimit">;
+    pricing?: Pick<TourPricing, "perAdultRates" | "fixedGroupGuestLimit">
+        & Partial<Pick<TourPricing, "sharedAvailable" | "privateAvailable">>;
+    safariSummary?: {
+        flights?: "included" | "excluded" | "confirm";
+        showInPopular: boolean;
+    };
 };
 
 export type TourPricing = {
@@ -41,6 +53,9 @@ export type TourCategoryData = {
 export type TourDetailData = TourCardData & {
     pricing: TourPricing;
     fullDescription: string;
+    imageAlt?: string;
+    meetingLocation?: string | null;
+    importantInformation?: string | null;
     pickupDetails: string | null;
     metaTitle: string | null;
     metaDescription: string | null;

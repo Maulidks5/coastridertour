@@ -7,37 +7,47 @@ import { TourCard } from "@/Components/TourCard";
 import { WhatsAppFloatingButton } from "@/Components/WhatsAppFloatingButton";
 import { getWhatsAppLink, useSiteConfig } from "@/config/site";
 import type { TourCardData } from "@/types/tour";
-import { HeroSection, type HeroSlideData } from "@/Components/HeroSection";
+import { HeroSection, type HeroImage } from "@/Components/HeroSection";
 import { TestimonialSlider, type PublicTestimonial } from "@/Components/TestimonialSlider";
+import { ExperienceCollage, type ExperiencePhoto } from "@/Components/ExperienceCollage";
 
 type Partner={name:string;icon:string;url:string|null};
-export default function HomePage({ tours, safaris, heroSlides, testimonials, partners, instagramPosts = [] }: { tours: TourCardData[]; safaris: TourCardData[]; heroSlides: HeroSlideData[]; testimonials: PublicTestimonial[]; partners:Partner[]; instagramPosts?: InstagramPost[] }) {
+const serviceLinks = [
+    { href: "/tours", label: "Zanzibar Tours", icon: Compass },
+    { href: "/safaris", label: "Tanzania Safaris", icon: TentTree },
+    { href: "/transfers", label: "Airport & Hotel Transfers", icon: BusFront },
+];
+export default function HomePage({ tours, safaris, hero, meta, testimonials, partners, experiencePhotos = [], instagramPosts = [], featuredTransfers = [] }: { tours: TourCardData[]; safaris: TourCardData[]; hero: HeroImage | null; meta: { title: string; description: string }; testimonials: PublicTestimonial[]; partners:Partner[]; experiencePhotos?: ExperiencePhoto[]; instagramPosts?: InstagramPost[]; featuredTransfers?: { id: number; destination: string; price: number; capacity: number }[] }) {
     const site = useSiteConfig();
-    const services = [
-        { title: "Zanzibar Tours", text: "Ocean, culture and island moments.", image: "/images/experiences/zola-service-zanzibar-v2.webp", href: "/tours", action: "Explore tours" },
-        { title: "Tanzania Safaris", text: "Wildlife journeys made simple.", image: "/images/experiences/zola-service-safari-v2.webp", href: "/safaris", action: "View safaris" },
-        { title: "Private Transfers", text: "Easy airport and hotel transfers.", image: "/images/experiences/zola-service-transfer-v2.webp", href: "/transfers", action: "Book transfer" },
-    ];
     const partnerIcons:{[key:string]:typeof Building2}={hotel:Building2,guide:MapPinned,camp:TentTree,transport:BusFront,company:Building2};
 
     return <div className="min-h-screen bg-white">
-        <Head><title>Coast Rider Tour Company Limited | Zanzibar & Tanzania</title><meta name="description" content="Discover memorable Zanzibar tours and carefully planned Tanzania safaris with a trusted local team." /></Head>
+        <Head title={meta.title}>
+            <meta head-key="description" name="description" content={meta.description} />
+        </Head>
         <Navbar />
         <main>
-            <HeroSection slides={heroSlides} />
-            <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-                <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--accent)]">Our services</p><h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">Choose how you want to explore</h2></div>
-                <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{services.map(service => <Link key={service.title} href={service.href} className="group relative isolate min-h-72 overflow-hidden rounded-2xl bg-[var(--ocean)] text-white shadow-sm"><img src={service.image} alt="" loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-105" /><span className="absolute inset-0 -z-10 bg-gradient-to-t from-[var(--ocean)]/95 via-[var(--ocean)]/35 to-transparent" /><div className="absolute inset-x-0 bottom-0 p-6"><h3 className="text-2xl font-extrabold">{service.title}</h3><p className="mt-2 text-sm leading-6 text-white/75">{service.text}</p><span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[var(--blue-on-dark)]">{service.action}<ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span></div></Link>)}</div>
-            </section>
-            <section className="bg-slate-50"><div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--accent)]">Zanzibar experiences</p><h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">Our most-loved tours</h2><p className="mt-3 max-w-xl text-slate-500">Choose a simple island experience and contact us when you are ready.</p></div><Link href="/tours" className="inline-flex items-center gap-2 font-bold text-[var(--ocean)]">View all tours <ArrowRight className="h-4 w-4" /></Link></div>
-                <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{tours.slice(0, 6).map((tour) => <TourCard key={tour.slug} tour={tour} />)}</div>
-            </div></section>
-            {safaris.length > 0 && <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--accent)]">Mainland Tanzania</p><h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">Tanzania safari itineraries</h2><p className="mt-3 max-w-xl text-slate-500">Choose a starting point, then we tailor the details around your dates and travel style.</p></div><Link href="/safaris" className="inline-flex items-center gap-2 font-bold text-[var(--ocean)]">View all safaris <ArrowRight className="h-4 w-4" /></Link></div>
-                <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{safaris.map((safari) => <TourCard key={safari.slug} tour={safari} />)}</div>
-            </section>}
-            {testimonials.length > 0 && <section className="bg-slate-50"><div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8"><div className="mx-auto mb-5 max-w-xl text-center"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[var(--accent)]">Guest stories</p><h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">What travellers say</h2></div><TestimonialSlider items={testimonials}/><div className="mt-4 text-center"><Link href="/feedback" className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ocean)]">Share your experience <ArrowRight className="h-3.5 w-3.5"/></Link></div></div></section>}
+            <HeroSection hero={hero} />
+            <nav aria-label="Explore Coast Rider services" className="border-b border-slate-200 bg-slate-50">
+                <div className="mx-auto grid max-w-7xl gap-2 px-4 py-3 sm:grid-cols-3 sm:px-6 sm:py-4 lg:px-8">
+                    {serviceLinks.map(({ href, label, icon: Icon }) => (
+                        <Link key={href} href={href} className="group flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[var(--ocean)] transition hover:border-[var(--ocean)] sm:px-4">
+                            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-orange-50 text-[var(--accent)]"><Icon size={17} aria-hidden="true" /></span>
+                            <span>{label}{href === "/transfers" && featuredTransfers.length > 0 && (
+                                <span className="mt-0.5 block text-xs font-medium text-slate-600">
+                                    {featuredTransfers.map(({ destination, price }) => `${destination} USD ${price.toLocaleString("en-US")}`).join(" · ")} / passenger
+                                    <span className="block">Up to {Math.max(...featuredTransfers.map(({ capacity }) => capacity))} passengers</span>
+                                </span>
+                            )}</span>
+                            <ArrowRight size={16} className="ml-auto shrink-0 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                        </Link>
+                    ))}
+                </div>
+            </nav>
+            <FeaturedExperiences title="Popular Zanzibar Tours" href="/tours" linkLabel="View all tours" items={tours} />
+            <FeaturedExperiences title="Popular Tanzania Safaris" href="/safaris" linkLabel="View all safaris" items={safaris} />
+            <ExperienceCollage photos={experiencePhotos} />
+            {testimonials.length > 0 && <section className="bg-slate-50"><div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8"><div className="mx-auto mb-5 max-w-xl text-center"><h2 className="text-2xl font-extrabold sm:text-3xl">What travellers say</h2></div><TestimonialSlider items={testimonials}/><div className="mt-4 text-center"><Link href="/feedback" className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ocean)]">Share your experience <ArrowRight className="h-3.5 w-3.5"/></Link></div></div></section>}
             <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
                 <div className="relative overflow-hidden rounded-[2rem]"><img src="/images/experiences/cta-zanzibar.webp" alt="A memorable Zanzibar island experience" className="aspect-[4/3] h-full w-full object-cover" /><div className="absolute bottom-4 left-4 rounded-2xl bg-white/95 px-4 py-3 shadow-lg backdrop-blur"><p className="text-xs font-bold uppercase tracking-[.16em] text-[var(--accent)]">Local to Zanzibar</p><p className="mt-1 font-bold text-[var(--ocean)]">Explore with people who know the island</p></div></div>
                 <div><span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.2em] text-[var(--accent)]"><Compass className="h-4 w-4" /> About Coast Rider</span><h2 className="mt-4 text-3xl font-extrabold leading-tight sm:text-5xl">Your trip, made easy.</h2><p className="mt-5 max-w-xl leading-8 text-slate-600">Coast Rider Tour Company Limited connects you with memorable Zanzibar experiences and Tanzania safari journeys. We keep planning clear, personal and focused on how you want to travel.</p><Link href="/about" className="mt-7 inline-flex items-center gap-2 rounded-full border border-[var(--ocean)] px-6 py-3 font-bold text-[var(--ocean)] transition hover:bg-[var(--ocean)] hover:text-white">Meet Coast Rider Tour Company Limited <ArrowRight className="h-4 w-4" /></Link></div>
@@ -48,4 +58,31 @@ export default function HomePage({ tours, safaris, heroSlides, testimonials, par
         </main>
         <Footer /><WhatsAppFloatingButton />
     </div>;
+}
+
+function FeaturedExperiences({ title, href, linkLabel, items }: {
+    title: string;
+    href: string;
+    linkLabel: string;
+    items: TourCardData[];
+}) {
+    if (!items.length) return null;
+
+    return (
+        <section className="mx-auto max-w-7xl py-5 sm:px-6 sm:py-8 lg:px-8">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 px-4 sm:mb-5 sm:px-0">
+                <h2 className="font-display text-2xl font-extrabold text-foreground sm:text-3xl">{title}</h2>
+                <Link href={href} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[var(--ocean)] hover:underline">
+                    {linkLabel} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+            </div>
+            <div className="grid snap-x snap-mandatory auto-cols-[min(74vw,18rem)] grid-flow-col gap-3 overflow-x-auto px-4 pb-3 [scroll-padding-inline:1rem] sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:gap-6">
+                {items.map((tour) => (
+                    <div key={tour.slug} className="min-w-0 snap-start">
+                        <TourCard tour={tour} compact />
+                    </div>
+                ))}
+            </div>
+        </section>
+    );
 }

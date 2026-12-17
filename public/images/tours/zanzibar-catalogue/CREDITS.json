@@ -1,0 +1,32 @@
+[
+  {
+    "file": "mnemba-1280.webp",
+    "title": "Mnemba",
+    "description": "Panorama of Mnemba Island and the surrounding atoll waters",
+    "photographer": "Oogstweg",
+    "source": "https://commons.wikimedia.org/wiki/File:Mnemba.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Resized and converted to WebP"
+  },
+  {
+    "file": "nakupenda-1280.webp",
+    "title": "Sandbank near Prison Island",
+    "description": "Sandbank and shallow water near Prison Island, Zanzibar",
+    "photographer": "lazyweaver",
+    "source": "https://commons.wikimedia.org/wiki/File:Sandbank_near_Prison_Island_-_panoramio.jpg",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "changes": "Resized and converted to WebP"
+  },
+  {
+    "file": "paje-1280.webp",
+    "title": "Paje beach at low tide",
+    "description": "Paje Beach on Zanzibar’s east coast at low tide",
+    "photographer": "Matt Kieffer",
+    "source": "https://commons.wikimedia.org/wiki/File:Paje_beach_at_low_tide.jpg",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "changes": "Resized and converted to WebP"
+  }
+]

@@ -13,50 +13,42 @@ use Inertia\Response;
 
 class HomeContentController extends Controller
 {
+    private const ICONS = ['users', 'car', 'message', 'award', 'sparkles', 'heart', 'shield'];
+
     public function edit(): Response
     {
+        $items = HomeContentItem::query()->where('section', 'why')
+            ->whereIn('title', HomeContentItem::ABOUT_TITLES)->orderBy('sort_order')->get()->keyBy('title');
+
         return Inertia::render('Admin/Cms/HomeContent', [
-            'sections' => HomeContentItem::query()
-                ->orderBy('sort_order')
-                ->get()
-                ->groupBy('section')
-                ->map(fn ($items) => $items->map(fn (HomeContentItem $item): array => [
-                    'title' => $item->title,
-                    'description' => $item->description ?? '',
-                    'meta' => $item->meta ?? '',
-                    'icon' => $item->icon ?? '',
-                    'is_active' => $item->is_active,
-                ])->values()),
+            'highlights' => collect(HomeContentItem::ABOUT_TITLES)->map(fn (string $title): array => [
+                'title' => $title,
+                'description' => $items->get($title)?->description ?? '',
+                'icon' => in_array($items->get($title)?->icon, self::ICONS, true) ? $items->get($title)->icon : 'sparkles',
+                'is_active' => $items->get($title)?->is_active ?? false,
+            ])->values(),
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'sections' => ['required', 'array'],
-            'sections.trust' => ['array', 'max:8'],
-            'sections.why' => ['array', 'max:12'],
-            'sections.*.*.title' => ['required', 'string', 'max:160'],
-            'sections.*.*.description' => ['nullable', 'string', 'max:1000'],
-            'sections.*.*.meta' => ['nullable', 'string', 'max:160'],
-            'sections.*.*.icon' => ['nullable', Rule::in(['users', 'car', 'calendar', 'message', 'award', 'sparkles', 'heart', 'shield'])],
-            'sections.*.*.is_active' => ['boolean'],
+            'sections.why' => ['required', 'array', 'max:4'],
+            'sections.why.*.title' => ['required', 'distinct', Rule::in(HomeContentItem::ABOUT_TITLES)],
+            'sections.why.*.description' => ['nullable', 'string', 'max:1000'],
+            'sections.why.*.icon' => ['required', Rule::in(self::ICONS)],
+            'sections.why.*.is_active' => ['required', 'boolean'],
         ]);
 
         DB::transaction(function () use ($validated): void {
-            HomeContentItem::query()->whereIn('section', ['trust', 'why'])->delete();
-            $order = 0;
-            foreach (['trust', 'why'] as $section) {
-                foreach ($validated['sections'][$section] ?? [] as $item) {
-                    HomeContentItem::query()->create([
-                        'section' => $section,
-                        ...$item,
-                        'sort_order' => $order++,
-                    ]);
-                }
+            foreach ($validated['sections']['why'] as $order => $item) {
+                HomeContentItem::query()->updateOrCreate(
+                    ['section' => 'why', 'title' => $item['title']],
+                    [...$item, 'sort_order' => $order],
+                );
             }
         });
 
-        return back()->with('success', 'Homepage sections saved.');
+        return back()->with('success', 'About page highlights saved.');
     }
 }

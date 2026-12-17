@@ -7,14 +7,12 @@ use App\Models\Booking;
 use App\Models\User;
 use App\Mail\NewWebsiteSubmission;
 use App\Mail\BookingConfirmationMail;
-use App\Mail\TransportConfirmationMail;
 use App\Models\TransportRequest;
 use Database\Seeders\DatabaseSeeder;
 use App\Models\SiteSetting;
 use App\Models\HeroSlide;
+use App\Models\HomeContentItem;
 use App\Models\Testimonial;
-use App\Models\Faq;
-use App\Models\TravelGuide;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -55,7 +53,7 @@ class ExampleTest extends TestCase
                 ->where('content.title', "Let's plan your Zanzibar experience"));
     }
 
-    public function test_transfer_page_has_priced_routes_and_stores_an_automatic_return_quote(): void
+    public function test_transfer_page_has_priced_routes_and_accepts_an_unpriced_round_trip(): void
     {
         Mail::fake();
         $this->seed(DatabaseSeeder::class);
@@ -64,16 +62,15 @@ class ExampleTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Transport', false)
-                ->has('pricedRoutes', 9));
+                ->has('routes', 30));
 
         $travelDate = now()->addWeek()->toDateString();
-        $response = $this->post('/transfers', [
+        $response = $this->from('/transfers')->post('/transfers', [
             'full_name' => 'Transfer Guest',
             'phone' => '+255775110089',
             'email' => 'transfer@example.com',
-            'service_type' => 'airport-transfer',
-            'trip_type' => 'return',
-            'hire_duration' => '',
+            'transfer_type' => 'round-trip',
+            'submission_key' => (string) \Illuminate\Support\Str::uuid(),
             'pickup_location' => 'Airport',
             'destination' => 'Nungwi',
             'travel_date' => $travelDate,
@@ -83,10 +80,7 @@ class ExampleTest extends TestCase
             'passengers' => 4,
             'luggage' => 4,
             'child_seats' => 0,
-            'airport_direction' => 'arrival',
-            'airline' => '',
             'flight_number' => 'TC 101',
-            'vehicle_category' => 'suv-minivan',
             'notes' => '',
             'consent' => true,
             'website' => '',
@@ -94,22 +88,14 @@ class ExampleTest extends TestCase
 
         $this->assertDatabaseHas('transport_requests', [
             'full_name' => 'Transfer Guest',
-            'estimated_price' => 99,
-            'estimated_currency' => 'USD',
-            'vehicle_category' => 'suv-minivan',
-            'status' => 'confirmed',
+            'estimated_price' => null,
+            'estimated_currency' => null,
+            'status' => 'new',
         ]);
 
         $booking = TransportRequest::query()->where('full_name', 'Transfer Guest')->firstOrFail();
-        $this->get($response->headers->get('Location'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('TransportSuccess', false)
-                ->where('booking.reference', $booking->reference)
-                ->where('booking.price', 99));
-        Mail::assertQueued(TransportConfirmationMail::class, fn (TransportConfirmationMail $mail) => $mail->booking->is($booking));
-        $voucherUrl = URL::temporarySignedRoute('transport.voucher', now()->addHour(), ['transportRequest' => $booking]);
-        $this->get($voucherUrl)->assertOk()->assertHeader('content-type', 'application/pdf');
+        $response->assertRedirect('/transfers')->assertSessionHas('transport_request.reference', $booking->reference);
+        Mail::assertQueued(NewWebsiteSubmission::class, fn (NewWebsiteSubmission $mail) => $mail->reference === $booking->reference);
     }
 
     public function test_search_engines_receive_public_sitemap_and_safe_robots_rules(): void
@@ -129,35 +115,13 @@ class ExampleTest extends TestCase
             ->assertSee(route('sitemap'), false);
     }
 
-    public function test_public_faq_and_admin_management_work(): void
+    public function test_retired_admin_pages_are_unavailable(): void
     {
-        $this->seed(DatabaseSeeder::class);
-        $this->get('/faq')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->has('groups'));
-
         $admin = User::factory()->create(['is_admin' => true, 'is_active' => true]);
-        $this->actingAs($admin)->get('/admin/faqs')->assertOk();
-        $this->actingAs($admin)->post('/admin/faqs', [
-            'category' => 'Private tours',
-            'question' => 'Can we book a private experience?',
-            'answer' => 'Yes. Share your preferred date and group size with our team.',
-            'sort_order' => 20,
-            'is_active' => true,
-        ])->assertRedirect();
 
-        $faq = Faq::query()->where('question', 'Can we book a private experience?')->firstOrFail();
-        $this->actingAs($admin)->patch("/admin/faqs/{$faq->id}", [
-            'category' => $faq->category,
-            'question' => $faq->question,
-            'answer' => 'Yes. Private arrangements depend on availability.',
-            'sort_order' => 9,
-            'is_active' => false,
-        ])->assertRedirect();
-        $this->assertDatabaseHas('faqs', ['id' => $faq->id, 'sort_order' => 9, 'is_active' => false]);
-
-        $this->actingAs($admin)->delete("/admin/faqs/{$faq->id}")->assertRedirect();
-        $this->assertDatabaseMissing('faqs', ['id' => $faq->id]);
+        foreach (['faqs', 'guides', 'flight-enquiries'] as $page) {
+            $this->actingAs($admin)->get("/admin/{$page}")->assertNotFound();
+        }
     }
 
     public function test_customer_feedback_requires_admin_approval_before_display(): void
@@ -201,61 +165,6 @@ class ExampleTest extends TestCase
         $this->assertDatabaseHas('testimonials', ['reference' => $review->reference, 'deleted_at' => null]);
     }
 
-    public function test_safari_request_can_use_whatsapp_without_email(): void
-    {
-        $this->post('/safari-requests', [
-            'name' => 'Safari Guest',
-            'preferred_contact' => 'whatsapp',
-            'email' => '',
-            'whatsapp' => '+255671921474',
-            'start_date' => now()->addMonth()->toDateString(),
-            'days' => 3,
-            'adults' => 2,
-            'children' => 0,
-            'parks' => ['Mikumi'],
-            'accommodation' => 'Mid-range',
-            'arrival_point' => 'Zanzibar',
-            'budget' => '',
-            'notes' => '',
-            'consent' => true,
-            'website' => '',
-        ])->assertRedirect();
-
-        $this->assertDatabaseHas('contact_inquiries', [
-            'name' => 'Safari Guest',
-            'email' => null,
-            'phone' => '+255671921474',
-            'preferred_contact' => 'whatsapp',
-            'source' => 'safari',
-        ]);
-    }
-
-    public function test_admin_can_manage_archive_and_restore_a_safari_request(): void
-    {
-        $this->test_safari_request_can_use_whatsapp_without_email();
-        $inquiry = \App\Models\ContactInquiry::query()->where('source', 'safari')->firstOrFail();
-        $admin = User::factory()->create(['is_admin' => true, 'is_active' => true]);
-
-        $this->actingAs($admin)->get("/admin/inquiries/{$inquiry->reference}")
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Inquiries/Show', false)
-                ->where('inquiry.reference', $inquiry->reference)
-                ->where('inquiry.details.Parks', 'Mikumi'));
-
-        $this->actingAs($admin)->patch("/admin/inquiries/{$inquiry->reference}", [
-            'status' => 'planning',
-            'admin_notes' => 'Prepare a three-day Mikumi option.',
-        ])->assertRedirect();
-        $this->assertDatabaseHas('contact_inquiries', ['id' => $inquiry->id, 'status' => 'planning', 'admin_notes' => 'Prepare a three-day Mikumi option.']);
-
-        $this->actingAs($admin)->delete("/admin/inquiries/{$inquiry->reference}")->assertRedirect('/admin/inquiries');
-        $this->assertSoftDeleted('contact_inquiries', ['id' => $inquiry->id]);
-        $this->actingAs($admin)->get('/admin/inquiries?archived=1')->assertOk();
-        $this->actingAs($admin)->patch("/admin/inquiries/{$inquiry->reference}/restore")->assertRedirect();
-        $this->assertNotSoftDeleted('contact_inquiries', ['id' => $inquiry->id]);
-    }
-
     public function test_completed_booking_has_a_secure_single_use_feedback_link(): void
     {
         $this->seed(DatabaseSeeder::class);
@@ -268,6 +177,7 @@ class ExampleTest extends TestCase
             'travel_date' => now()->subDay(),
             'adults' => 2,
             'children' => 0,
+            'pickup_zone' => 'stone_town',
             'status' => 'completed',
         ]);
         $admin = User::factory()->create(['is_admin' => true, 'is_active' => true]);
@@ -309,15 +219,10 @@ class ExampleTest extends TestCase
 
         $this->get('/tours')->assertOk();
         $this->get('/safaris')->assertOk();
-        $this->get('/tour-finder')->assertOk()->assertInertia(fn (Assert $page) => $page->has('tours', 27));
-        $this->get('/guides')->assertOk()->assertInertia(fn (Assert $page) => $page->has('guides', 6));
-        $this->get('/guides/best-time-to-visit-zanzibar')->assertOk();
         $this->get('/tours/safari-blue')->assertOk();
-        $this->get('/tours/jet-ski-adventure')->assertOk();
-        $this->get('/tours/prison-island-nakupenda')->assertOk();
-        $this->get('/tours/safari-zanzibar-beach-escape')->assertOk();
+        $this->get('/tours/stone-town-tour')->assertOk();
+        $this->get('/tours/mnemba-island')->assertOk();
         $this->get('/tours/unknown-tour')->assertNotFound();
-        $this->assertDatabaseCount('tours', 27);
     }
 
     public function test_tour_catalogue_can_be_searched_filtered_sorted_and_paginated(): void
@@ -331,6 +236,8 @@ class ExampleTest extends TestCase
                 ->where('tours.total', 1)
                 ->has('tours.data', 1)
                 ->where('tours.data.0.slug', 'mnemba-island'));
+
+        Tour::query()->where('slug', 'safari-blue')->update(['experience_type' => 'water_sport']);
 
         $this->get('/tours?type=water_sport&sort=price_low')
             ->assertOk()
@@ -347,8 +254,8 @@ class ExampleTest extends TestCase
         $this->get('/safaris')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Safaris', false)
-                ->where('pageTitle', 'Safari journeys planned around you'));
+                ->component('Safaris/Index', false)
+                ->where('title', 'Explore Tanzania Safaris'));
     }
 
     public function test_a_valid_booking_request_is_stored(): void
@@ -388,7 +295,7 @@ class ExampleTest extends TestCase
         $this->assertDatabaseHas('bookings', [
             'tour_id' => $tour->id,
             'full_name' => 'Test Traveller',
-            'status' => 'confirmed',
+            'status' => 'pending',
             'estimated_price' => 195,
             'estimated_currency' => 'USD',
             'quoted_price' => null,
@@ -401,12 +308,11 @@ class ExampleTest extends TestCase
                 ->where('booking.estimatedPrice', 195));
         $this->get(route('bookings.success', $booking))->assertForbidden();
         Mail::assertQueued(NewWebsiteSubmission::class, fn (NewWebsiteSubmission $mail) => $mail->reference === $booking->reference);
-        Mail::assertQueued(BookingConfirmationMail::class, fn (BookingConfirmationMail $mail) => $mail->booking->is($booking));
+        Mail::assertNotQueued(BookingConfirmationMail::class);
 
         $voucherUrl = URL::temporarySignedRoute('bookings.voucher', now()->addHour(), ['booking' => $booking]);
         $this->get($voucherUrl)
-            ->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
+            ->assertNotFound();
 
         $admin = User::factory()->create(['is_admin' => true, 'is_active' => true]);
         $this->actingAs($admin)
@@ -457,68 +363,6 @@ class ExampleTest extends TestCase
             'estimated_price' => 370,
             'estimated_currency' => 'USD',
         ]);
-    }
-
-    public function test_safari_booking_is_automatically_confirmed_with_a_fixed_total(): void
-    {
-        Mail::fake();
-        $this->seed(DatabaseSeeder::class);
-        $tour = Tour::query()->where('slug', 'mikumi-day-safari-from-zanzibar')->firstOrFail();
-
-        $response = $this->post('/safari-requests', [
-            'tour_slug' => $tour->slug,
-            'name' => 'Safari Traveller',
-            'preferred_contact' => 'email',
-            'email' => 'safari@example.com',
-            'whatsapp' => '+255775110089',
-            'start_date' => now()->addMonth()->toDateString(),
-            'days' => 1,
-            'adults' => 2,
-            'children' => 1,
-            'parks' => ['Mikumi'],
-            'accommodation' => 'Mid-range',
-            'arrival_point' => 'Zanzibar',
-            'notes' => 'Window seats if available.',
-            'consent' => true,
-            'website' => '',
-        ]);
-
-        $response->assertRedirect();
-        $booking = Booking::query()->where('tour_id', $tour->id)->firstOrFail();
-        $this->assertSame('confirmed', $booking->status);
-        $this->assertSame('1350.00', $booking->estimated_price);
-        $this->assertStringStartsWith('SAF-', $booking->reference);
-        Mail::assertQueued(BookingConfirmationMail::class, fn (BookingConfirmationMail $mail) => $mail->booking->is($booking));
-        $this->get($response->headers->get('Location'))->assertOk();
-    }
-
-    public function test_safari_group_rate_is_applied_for_six_or_more_paying_guests(): void
-    {
-        Mail::fake();
-        $this->seed(DatabaseSeeder::class);
-        $tour = Tour::query()->where('slug', 'mikumi-day-safari-from-zanzibar')->firstOrFail();
-
-        $this->post('/safari-requests', [
-            'tour_slug' => $tour->slug,
-            'name' => 'Safari Group',
-            'preferred_contact' => 'email',
-            'email' => 'group@example.com',
-            'whatsapp' => '+255775110089',
-            'start_date' => now()->addMonth()->toDateString(),
-            'days' => 1,
-            'adults' => 6,
-            'children' => 0,
-            'parks' => ['Mikumi'],
-            'accommodation' => 'Not sure',
-            'arrival_point' => 'Zanzibar',
-            'notes' => '',
-            'consent' => true,
-            'website' => '',
-        ])->assertRedirect();
-
-        $booking = Booking::query()->where('tour_id', $tour->id)->firstOrFail();
-        $this->assertSame('2550.00', $booking->estimated_price);
-        $this->assertSame('confirmed', $booking->status);
     }
 
     public function test_booking_honeypot_rejects_bot_submission(): void
@@ -573,6 +417,8 @@ class ExampleTest extends TestCase
         $this->patch("/admin/bookings/{$booking->reference}", [
             'status' => 'confirmed',
             'admin_notes' => 'Deposit confirmed by the team.',
+            'quoted_price' => 150,
+            'quoted_currency' => 'USD',
         ])->assertRedirect();
 
         $this->assertDatabaseHas('bookings', [
@@ -661,8 +507,9 @@ class ExampleTest extends TestCase
             ],
         ])->assertRedirect();
 
-        $this->assertDatabaseCount('tour_images', 2);
-        $image = $tour->images()->firstOrFail();
+        $uploads = $tour->images()->where('path', 'like', '/storage/%');
+        $this->assertSame(2, $uploads->count());
+        $image = $uploads->firstOrFail();
         $storedPath = str_replace('/storage/', '', $image->path);
         $this->assertStringEndsWith('.webp', $storedPath);
         Storage::disk('public')->assertExists($storedPath);
@@ -695,20 +542,20 @@ class ExampleTest extends TestCase
         $this->assertSame('Assad Tour and Trevel', SiteSetting::publicValues()['site_name']);
 
         $this->actingAs($admin)->put('/admin/cms/home', [
-            'sections' => [
-                'trust' => [[
-                    'title' => 'Local experts',
-                    'description' => '',
-                    'meta' => '',
-                    'icon' => 'users',
-                    'is_active' => true,
-                ]],
-                'why' => [],
-                'testimonial' => [],
-            ],
-        ])->assertRedirect();
+            'sections' => ['why' => [[
+                'title' => 'Experienced Local Guides',
+                'description' => 'Travel with our local team.',
+                'icon' => 'users',
+                'is_active' => true,
+            ]]],
+        ])->assertSessionHasNoErrors()->assertRedirect();
 
-        $this->assertDatabaseHas('home_content_items', ['section' => 'trust', 'title' => 'Local experts']);
+        $this->assertDatabaseHas('home_content_items', [
+            'section' => 'why',
+            'title' => 'Experienced Local Guides',
+            'description' => 'Travel with our local team.',
+        ]);
+        $this->get('/about')->assertInertia(fn (Assert $page) => $page->where('values.0.title', 'Experienced Local Guides'));
         $this->actingAs($admin)->get('/admin/cms/home')->assertOk();
         $this->actingAs($admin)->get('/admin/cms/categories')->assertOk();
         $this->get('/')->assertOk();
@@ -735,6 +582,39 @@ class ExampleTest extends TestCase
 
         $admin = User::factory()->create(['is_admin' => true]);
         $this->actingAs($admin)->get('/admin/inquiries')->assertOk();
+    }
+
+    public function test_admin_can_reorder_replace_and_hide_homepage_collage_photos(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        Storage::fake('public');
+        $path = '/admin/cms/home/photos';
+        $this->get($path)->assertRedirect('/admin/login');
+        $admin = User::factory()->create(['is_admin' => true, 'is_active' => true]);
+        $this->actingAs($admin)->get($path)->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Cms/HomePhotoCollage')->has('photos', 5)->has('tours'));
+
+        $rows = HomeContentItem::query()->where('section', 'photo_collage')->orderBy('sort_order')->get();
+        $tour = Tour::query()->published()->where('slug', 'stone-town-tour')->firstOrFail();
+        $photos = $rows->map(fn (HomeContentItem $row) => [
+            'id' => $row->id, 'title' => $row->title, 'tour_id' => null, 'is_active' => true,
+        ])->all();
+        $featured = array_splice($photos, 2, 1)[0];
+        $featured['title'] = 'Stone Town streets';
+        $featured['tour_id'] = $tour->id;
+        $featured['image'] = UploadedFile::fake()->image('stone-town.jpg', 900, 600);
+        array_unshift($photos, $featured);
+        $photos[1]['is_active'] = false;
+        $this->post($path, ['photos' => $photos])->assertSessionHasNoErrors()->assertRedirect();
+
+        $photo = HomeContentItem::findOrFail($featured['id']);
+        $this->assertSame(0, (int) $photo->sort_order);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $photo->image_path));
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('experiencePhotos.0.label', 'Stone Town streets')
+            ->where('experiencePhotos.0.href', '/tours/stone-town-tour')
+            ->where('experiencePhotos.0.image', $photo->image_path)
+            ->where('experiencePhotos', fn ($items) => collect($items)->doesntContain('id', $photos[1]['id'])));
     }
 
     public function test_admin_can_create_and_manage_hero_slides(): void
@@ -882,23 +762,4 @@ class ExampleTest extends TestCase
         $this->assertStringStartsWith('/storage/tours/', $tour->cover_image_path);
         $this->actingAs($admin)->get('/admin/tours/create')->assertOk();
     }
-    public function test_admin_can_manage_travel_guides(): void
-    {
-        Storage::fake('public');
-        $admin = User::factory()->create(['is_admin' => true]);
-        $this->actingAs($admin)->get('/admin/guides')->assertOk();
-        $this->actingAs($admin)->post('/admin/guides', [
-            'title' => 'Local Zanzibar Planning Tips', 'slug' => 'local-zanzibar-planning-tips',
-            'category' => 'Planning', 'excerpt' => 'Useful local advice for a smooth Zanzibar holiday.',
-            'content' => 'Plan your dates first.\n\nThen confirm tours and transport with the local team.',
-            'reading_time' => 4, 'image' => UploadedFile::fake()->image('guide.jpg', 1600, 900),
-            'is_featured' => true, 'is_published' => true,
-            'meta_title' => 'Local Zanzibar Planning Tips', 'meta_description' => 'Useful Zanzibar planning advice.',
-        ])->assertRedirect();
-        $guide = TravelGuide::query()->where('slug', 'local-zanzibar-planning-tips')->firstOrFail();
-        $this->assertTrue($guide->is_published);
-        $this->assertStringStartsWith('/storage/guides/', $guide->image_path);
-        $this->get('/guides/local-zanzibar-planning-tips')->assertOk();
-    }
-
 }

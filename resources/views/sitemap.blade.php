@@ -8,7 +8,7 @@
 @endforeach
 @foreach ($tours as $tour)
     <url>
-        <loc>{{ route(match ($tour->experience_type) { 'safari' => 'safaris.show', 'kilimanjaro' => 'kilimanjaro.show', default => 'tours.show' }, $tour) }}</loc>
+        <loc>{{ route($tour->experience_type === 'safari' ? 'safaris.show' : 'tours.show', $tour) }}</loc>
         <lastmod>{{ $tour->updated_at->toAtomString() }}</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
