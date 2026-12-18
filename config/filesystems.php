@@ -40,9 +40,12 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
+            // cPanel deployments can write directly into the document root so
+            // Apache can serve uploads without following an external symlink.
+            'root' => env('PUBLIC_MEDIA_ROOT', storage_path('app/public')),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
+            'directory_visibility' => 'public',
             'throw' => false,
             'report' => false,
         ],

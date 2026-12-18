@@ -53,6 +53,58 @@ ensure_storage_symlink() {
     ln -s "$resolved_target" "$link_path"
 }
 
+ensure_public_media_directory() {
+    local media_path="$1"
+    local app_media_path="$2"
+    local backup_path
+    local resolved_media resolved_app_media
+
+    if [[ -L "$media_path" ]]; then
+        # Keep any files exposed through an older storage symlink, then move
+        # the link aside so cPanel can serve media from a real document-root
+        # directory without depending on Apache symlink settings.
+        if [[ -d "$media_path" ]]; then
+            resolved_media="$(readlink -f "$media_path")"
+            resolved_app_media="$(cd "$app_media_path" && pwd -P)"
+            if [[ "$resolved_media" != "$resolved_app_media" ]]; then
+                cp -an "$media_path/." "$app_media_path/"
+            fi
+        fi
+        backup_path="${HOME}/.coast-rider-public-storage-previous-$(date -u +%Y%m%d%H%M%S)-$$"
+        mv "$media_path" "$backup_path"
+        log "Preserved the previous public storage link at $backup_path"
+    elif [[ -e "$media_path" && ! -d "$media_path" ]]; then
+        fail "Cannot publish media because this path is not a directory: $media_path"
+    elif [[ -d "$media_path" ]]; then
+        # Retain uploads that may already live in the document root and merge
+        # them into the application's media store before making it authoritative.
+        cp -an "$media_path/." "$app_media_path/"
+    fi
+
+    mkdir -p "$media_path"
+    cp -an "$app_media_path/." "$media_path/"
+    chmod -R a+rX "$media_path"
+}
+
+set_env_value() {
+    local key="$1"
+    local value="$2"
+    local env_tmp="${APP_ROOT}/.env.deploy.tmp.$$"
+
+    awk -v key="$key" -v value="$value" '
+        BEGIN { prefix = key "="; updated = 0 }
+        index($0, prefix) == 1 {
+            if (!updated) print prefix "\"" value "\""
+            updated = 1
+            next
+        }
+        { print }
+        END { if (!updated) print prefix "\"" value "\"" }
+    ' .env > "$env_tmp"
+    chmod 600 "$env_tmp"
+    mv "$env_tmp" .env
+}
+
 if [[ -n "${CPANEL_PHP_BIN:-}" ]]; then
     PHP_BIN="$CPANEL_PHP_BIN"
 elif [[ -x /opt/cpanel/ea-php84/root/usr/bin/php ]]; then
@@ -155,7 +207,10 @@ fi
 log "Connecting the application's public storage"
 ensure_storage_symlink "$APP_ROOT/public/storage" "$APP_ROOT/storage/app/public"
 if [[ ! "$PUBLIC_ROOT" -ef "$APP_ROOT/public" ]]; then
-    ensure_storage_symlink "$PUBLIC_ROOT/storage" "$APP_ROOT/storage/app/public"
+    ensure_public_media_directory "$PUBLIC_ROOT/storage" "$APP_ROOT/storage/app/public"
+    set_env_value PUBLIC_MEDIA_ROOT "$PUBLIC_ROOT/storage"
+else
+    set_env_value PUBLIC_MEDIA_ROOT "$APP_ROOT/storage/app/public"
 fi
 
 log "Publishing compiled assets and media to the cPanel document root"
