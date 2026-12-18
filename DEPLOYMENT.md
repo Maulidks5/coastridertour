@@ -2,7 +2,7 @@
 
 ## Before the first deployment
 
-- Confirm the website hostname and enable SSL in cPanel. Set the site's document root to the project's `public` directory. If cPanel locks the main domain to `public_html`, ask the hosting provider to point it to `public`.
+- Confirm the website hostname and enable SSL in cPanel. Set the site's document root to the project's `public` directory where possible. If cPanel uses `public_html`, the deploy script publishes the static assets there and creates a `storage` link to the application's uploaded media directory.
 - Select PHP 8.4.1 or later for both the website and CLI. Enable `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `dom`, `curl`, `iconv`, `gd` and `zip`. Composer checks the remaining requirements from the lock file.
 - Confirm the production database name and user in cPanel. Back up the live database and uploads before deployment. Restore any imported database into a separate staging database first and verify its migration history, catalog, uploads and administrator accounts before cutover.
 
@@ -50,7 +50,7 @@ On your Mac, review `git status --short` and `git diff` from the project folder.
 bash scripts/git-push-update.sh "Describe the update"
 ```
 
-On cPanel, back up `CPANEL_DATABASE_NAME` and uploaded files under `storage/app/public` before applying the update. Run the following from the existing production checkout:
+On cPanel, back up `CPANEL_DATABASE_NAME` and uploaded files under `storage/app/public` before applying the update. The deploy script keeps `/storage/...` URLs live by linking both Laravel's `public/storage` path and the cPanel document root's `storage` path to that uploaded-media directory. Run the following from the existing production checkout:
 
 ```bash
 cd ~/repositories/coast-rider

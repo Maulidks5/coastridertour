@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { AdminLayout } from "@/Components/AdminLayout";
 import { AdminPageHeader } from "@/Components/AdminUi";
 import { AdminRentalVehicles, type RentalVehicle } from "@/Components/AdminRentalVehicles";
+import { compressImageForUpload, showImageCompressionError } from "@/lib/compressImageForUpload";
 
 type RouteFields = {
   route_type: string; pickup_location: string; destination: string; route_price: string; round_trip_passenger_price: string; pickup_aliases: string; destination_aliases: string;
@@ -75,6 +76,7 @@ export default function TransportRoutes({ routes, legacyRoutes, rentalVehicles, 
 }
 
 function RouteEditor({ route, types, vehicles, airport, standardCapacity, close }: { route?: Route; types: Props["types"]; vehicles: string[]; airport: string; standardCapacity: number; close?: () => void }) {
+  const [preparingImage, setPreparingImage] = useState(false);
   const form = useForm<RouteFormData>({
     ...blank(airport, standardCapacity), ...route,
     pickup_aliases: route?.pickup_aliases?.join("\n") ?? "", destination_aliases: route?.destination_aliases?.join("\n") ?? "",
@@ -111,7 +113,7 @@ function RouteEditor({ route, types, vehicles, airport, standardCapacity, close 
       <Field label="Passenger capacity" error={errors.passenger_capacity}><input type="number" min="1" max="100" required className={input} value={data.passenger_capacity || ""} onChange={(e) => setData("passenger_capacity", Number(e.target.value))} /></Field>
       <Field label="Vehicle category" error={errors.vehicle_category}><select className={`${input} capitalize`} value={data.vehicle_category} onChange={(e) => setData("vehicle_category", e.target.value)}>{vehicles.map((vehicle) => <option key={vehicle} value={vehicle}>{vehicle.replaceAll("-", " ")}</option>)}</select></Field>
       <Field label="Luggage capacity (optional)" error={errors.luggage_capacity}><input type="number" min="0" max="100" className={input} placeholder="Confirm with guest" value={data.luggage_capacity} onChange={(e) => setData("luggage_capacity", e.target.value)} /></Field>
-      <Field label="Destination image" error={errors.image}><input type="file" accept="image/jpeg,image/png,image/webp" className={input} onChange={(e) => setData("image", e.target.files?.[0] ?? null)} /></Field>
+      <Field label="Destination image" error={errors.image}><input type="file" accept="image/jpeg,image/png,image/webp" className={input} onChange={async (e) => { const file = e.target.files?.[0] ?? null; if (!file) { setData("image", null); return; } setPreparingImage(true); try { setData("image", await compressImageForUpload(file)); } catch { showImageCompressionError(); setData("image", null); e.target.value = ""; } finally { setPreparingImage(false); } }} />{preparingImage && <span role="status" className="text-xs text-slate-500">Compressing image…</span>}</Field>
       <Field label="Display order" error={errors.sort_order}><input type="number" min="0" max="9999" required className={input} value={data.sort_order} onChange={(e) => setData("sort_order", Number(e.target.value))} /></Field>
     </div>
     <details open={Boolean(errors.pickup_aliases || errors.destination_aliases || Object.keys(errors).some((key) => key.startsWith("pickup_aliases.") || key.startsWith("destination_aliases."))) || undefined}>
@@ -143,7 +145,7 @@ function RouteEditor({ route, types, vehicles, airport, standardCapacity, close 
       <Field label="Package information" error={errors.description}><textarea className={input} rows={4} value={data.description} onChange={(e) => setData("description", e.target.value)} /></Field>
     </div>}
     <div className="flex flex-wrap gap-2">
-      <button disabled={form.processing} className={button}>Save rate</button>
+      <button disabled={form.processing || preparingImage} className={button}>{preparingImage ? "Compressing image…" : "Save rate"}</button>
       {route?.is_active && <button type="button" className="rounded-xl border px-4 py-2 text-sm font-semibold text-rose-700" onClick={() => window.confirm("Archive this rate?") && router.delete(`/admin/transport-routes/${route.id}`, { preserveScroll: true })}>Archive rate</button>}
     </div>
   </form>;

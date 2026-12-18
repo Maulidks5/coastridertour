@@ -24,6 +24,35 @@ fail() {
     exit 1
 }
 
+ensure_storage_symlink() {
+    local link_path="$1"
+    local target_path="$2"
+    local resolved_link resolved_target backup_path
+    resolved_target="$(cd "$target_path" && pwd -P)"
+
+    if [[ -L "$link_path" ]]; then
+        resolved_link="$(readlink -f "$link_path" 2>/dev/null || true)"
+        if [[ "$resolved_link" == "$resolved_target" ]]; then
+            return
+        fi
+        if [[ -d "$link_path" ]]; then
+            cp -an "$link_path/." "$target_path/"
+        fi
+    elif [[ -d "$link_path" ]]; then
+        cp -an "$link_path/." "$target_path/"
+    elif [[ -e "$link_path" ]]; then
+        fail "Cannot create the public storage link because this path is a file: $link_path"
+    fi
+
+    if [[ -e "$link_path" || -L "$link_path" ]]; then
+        backup_path="${link_path}.previous-$(date -u +%Y%m%d%H%M%S)-$$"
+        mv "$link_path" "$backup_path"
+        log "Preserved the previous storage path at $backup_path"
+    fi
+
+    ln -s "$resolved_target" "$link_path"
+}
+
 if [[ -n "${CPANEL_PHP_BIN:-}" ]]; then
     PHP_BIN="$CPANEL_PHP_BIN"
 elif [[ -x /opt/cpanel/ea-php84/root/usr/bin/php ]]; then
@@ -123,8 +152,11 @@ if [[ "$SEED_INITIAL_CATALOG" == "1" ]]; then
     "$PHP_BIN" artisan db:seed --force
 fi
 
-log "Creating the public storage link"
-"$PHP_BIN" artisan storage:link --relative || "$PHP_BIN" artisan storage:link
+log "Connecting the application's public storage"
+ensure_storage_symlink "$APP_ROOT/public/storage" "$APP_ROOT/storage/app/public"
+if [[ ! "$PUBLIC_ROOT" -ef "$APP_ROOT/public" ]]; then
+    ensure_storage_symlink "$PUBLIC_ROOT/storage" "$APP_ROOT/storage/app/public"
+fi
 
 log "Publishing compiled assets and media to the cPanel document root"
 for asset_dir in build images brand videos; do

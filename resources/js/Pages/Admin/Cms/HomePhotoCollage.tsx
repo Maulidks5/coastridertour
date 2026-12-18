@@ -3,6 +3,7 @@ import { useForm } from "@inertiajs/react";
 import { ArrowDown, ArrowUp, ImagePlus, Star } from "lucide-react";
 import { AdminLayout } from "@/Components/AdminLayout";
 import { AdminPageHeader } from "@/Components/AdminUi";
+import { compressImageForUpload, showImageCompressionError } from "@/lib/compressImageForUpload";
 
 type Photo = {
   id: number;
@@ -28,6 +29,7 @@ function editable(photos: Photo[]): EditablePhoto[] {
 export default function HomePhotoCollage({ photos, tours }: Props) {
   const form = useForm({ photos: editable(photos) });
   const [uploadError, setUploadError] = useState("");
+  const [preparingImage, setPreparingImage] = useState(false);
   const errors = form.errors as Record<string, string | undefined>;
   const hasPublishedTour = (photo: Photo) => photo.tour_id === null ? Boolean(photo.originalTour) : tours.some(({ id }) => id === photo.tour_id);
   const featured = form.data.photos.find((photo) => photo.is_active && hasPublishedTour(photo));
@@ -94,7 +96,8 @@ export default function HomePhotoCollage({ photos, tours }: Props) {
                 </div>
                 <label className={field}>Replace photo
                   <input key={photo.imagePath ?? "original"} type="file" accept="image/jpeg,image/png,image/webp"
-                    onChange={(event) => { update(photo.id, { image: event.target.files?.[0] ?? null }); setUploadError(""); }} className={input} />
+                    onChange={async (event) => { const file = event.target.files?.[0] ?? null; setUploadError(""); if (!file) { update(photo.id, { image: null }); return; } setPreparingImage(true); try { update(photo.id, { image: await compressImageForUpload(file, 1_000_000) }); } catch { showImageCompressionError(); event.target.value = ""; } finally { setPreparingImage(false); } }} className={input} />
+                  {preparingImage && <span role="status" className="text-xs text-slate-500">Compressing image…</span>}
                   {error("image") && <span role="alert" className="text-rose-700">{error("image")}</span>}
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
@@ -115,8 +118,8 @@ export default function HomePhotoCollage({ photos, tours }: Props) {
         {(uploadError || errors.photos) && <p role="alert" className="text-sm font-semibold text-rose-700">{uploadError || errors.photos}</p>}
         <div className="sticky bottom-4 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
           {form.recentlySuccessful && <p role="status" className="text-sm font-semibold text-emerald-800">Collage saved.</p>}
-          <button type="submit" disabled={form.processing || !form.isDirty} className="min-h-11 rounded-xl bg-[var(--ocean)] px-5 py-2.5 font-bold text-white disabled:opacity-50">
-            {form.processing ? "Saving…" : "Save collage"}
+          <button type="submit" disabled={form.processing || preparingImage || !form.isDirty} className="min-h-11 rounded-xl bg-[var(--ocean)] px-5 py-2.5 font-bold text-white disabled:opacity-50">
+            {preparingImage ? "Compressing image…" : form.processing ? "Saving…" : "Save collage"}
           </button>
         </div>
       </form>

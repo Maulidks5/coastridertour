@@ -1,5 +1,6 @@
-import { type FormEvent, type ReactNode } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { useForm } from "@inertiajs/react";
+import { compressImageForUpload, showImageCompressionError } from "@/lib/compressImageForUpload";
 
 export type RentalVehicle = {
   id: number;
@@ -27,6 +28,7 @@ export function AdminRentalVehicles({ vehicles }: { vehicles: RentalVehicle[] })
 }
 
 function VehicleEditor({ vehicle }: { vehicle: RentalVehicle }) {
+  const [preparingImage, setPreparingImage] = useState(false);
   const form = useForm({
     name: vehicle.name,
     passengers: vehicle.passengers,
@@ -60,11 +62,11 @@ function VehicleEditor({ vehicle }: { vehicle: RentalVehicle }) {
         <Field label="Self-drive per day"><input className={input} type="number" min="0.01" max="999999.99" step="0.01" placeholder="On request" value={form.data.self_drive_rate} onChange={(e) => form.setData("self_drive_rate", e.target.value)} /></Field>
         <Field label="With driver per day"><input className={input} type="number" min="0.01" max="999999.99" step="0.01" placeholder="On request" value={form.data.with_driver_rate} onChange={(e) => form.setData("with_driver_rate", e.target.value)} /></Field>
         <Field label="Currency"><select className={input} required value={form.data.currency} onChange={(e) => form.setData("currency", e.target.value)}>{["USD", "TZS", "EUR", "GBP"].map((currency) => <option key={currency}>{currency}</option>)}</select></Field>
-        <Field label="Replace vehicle photo"><input name="image" className={input} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => form.setData("image", e.target.files?.[0] ?? null)} /></Field>
+        <Field label="Replace vehicle photo"><input name="image" className={input} type="file" accept="image/jpeg,image/png,image/webp" onChange={async (e) => { const file = e.target.files?.[0] ?? null; if (!file) { form.setData("image", null); return; } setPreparingImage(true); try { form.setData("image", await compressImageForUpload(file)); } catch { showImageCompressionError(); form.setData("image", null); e.target.value = ""; } finally { setPreparingImage(false); } }} />{preparingImage && <span role="status" className="text-xs text-slate-500">Compressing image…</span>}</Field>
       </div>
       {Object.keys(form.errors).length > 0 && <ul role="alert" className="mt-3 list-disc pl-5 text-sm text-red-700">{Object.values(form.errors).map((error, i) => <li key={i}>{error}</li>)}</ul>}
-      <button disabled={form.processing} className="mt-4 rounded-xl bg-[var(--ocean)] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-        {form.processing ? "Saving…" : "Save rental rates"}
+      <button disabled={form.processing || preparingImage} className="mt-4 rounded-xl bg-[var(--ocean)] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+        {preparingImage ? "Compressing image…" : form.processing ? "Saving…" : "Save rental rates"}
       </button>
     </form>
   );

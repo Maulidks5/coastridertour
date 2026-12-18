@@ -3,6 +3,7 @@ import { router, useForm } from "@inertiajs/react";
 import { ImagePlus, Plus, Save } from "lucide-react";
 import { AdminLayout } from "@/Components/AdminLayout";
 import { AdminPageHeader } from "@/Components/AdminUi";
+import { compressImageForUpload, showImageCompressionError } from "@/lib/compressImageForUpload";
 
 type Hero = {
   id: number; eyebrow: string; title: string; description: string; imagePath: string;
@@ -51,6 +52,7 @@ function Editor({ hero, nextOrder, onCreated, onDeleted }: { hero?: Hero; nextOr
     image: null as File | null,
   });
   const [preview, setPreview] = useState<string | null>(null);
+  const [preparingImage, setPreparingImage] = useState(false);
   const [fileInputKey, setFileInputKey] = useState(0);
   const [deleteError, setDeleteError] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -98,10 +100,13 @@ function Editor({ hero, nextOrder, onCreated, onDeleted }: { hero?: Hero; nextOr
         <label className="group relative min-h-72 cursor-pointer bg-slate-900">
           {(preview || hero) && <img src={preview ?? hero?.imagePath} alt={hero?.imageAlt || ""} className="absolute inset-0 h-full w-full object-cover opacity-80" />}
           <span className="absolute inset-0 grid place-items-center bg-slate-950/20 transition group-hover:bg-slate-950/40"><span className="inline-flex items-center gap-2 rounded-xl bg-black/55 px-4 py-2.5 text-xs font-bold text-white backdrop-blur"><ImagePlus className="h-4 w-4" />{data.image ? data.image.name : "Change hero image"}</span></span>
-          <input key={fileInputKey} type="file" aria-label="Hero image" required={!hero} accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => {
+          <input key={fileInputKey} type="file" aria-label="Hero image" required={!hero} accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={async (event) => {
             const file = event.target.files?.[0] ?? null;
-            setData("image", file);
-            if (!file) setPreview(null);
+            if (!file) { setData("image", null); setPreview(null); return; }
+            setPreparingImage(true);
+            try { setData("image", await compressImageForUpload(file)); }
+            catch { showImageCompressionError(); setData("image", null); event.target.value = ""; }
+            finally { setPreparingImage(false); }
           }} />
         </label>
 
@@ -123,12 +128,13 @@ function Editor({ hero, nextOrder, onCreated, onDeleted }: { hero?: Hero; nextOr
           </div>
           {errors.is_active && <span role="alert" className="text-sm text-rose-700">{errors.is_active}</span>}
           {deleteError && <span role="alert" className="text-sm text-rose-700">{deleteError}</span>}
+          {preparingImage && <span role="status" className="text-xs text-slate-600">Compressing image…</span>}
           {errors.image && <span className="text-xs text-rose-600">{errors.image}</span>}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-7">
         {hero && <button type="button" disabled={deleting || processing} onClick={removeSlide} className="rounded-xl px-4 py-2.5 text-sm font-bold text-rose-700 disabled:opacity-60">Remove slide</button>}
-        <button disabled={processing || deleting} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[var(--ocean)] px-5 py-2.5 text-xs font-bold text-white disabled:opacity-60"><Save className="h-4 w-4" />{processing ? "Saving…" : hero ? "Save slide" : "Create slide"}</button>
+        <button disabled={processing || deleting || preparingImage} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[var(--ocean)] px-5 py-2.5 text-xs font-bold text-white disabled:opacity-60"><Save className="h-4 w-4" />{preparingImage ? "Compressing image…" : processing ? "Saving…" : hero ? "Save slide" : "Create slide"}</button>
       </div>
     </form>
   );

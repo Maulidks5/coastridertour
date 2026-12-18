@@ -1,7 +1,8 @@
-import { type FormEvent, type ReactNode, useRef } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { Link, useForm } from "@inertiajs/react";
 import { ArrowLeft } from "lucide-react";
 import { AdminLayout } from "@/Components/AdminLayout";
+import { compressImageForUpload, showImageCompressionError } from "@/lib/compressImageForUpload";
 
 type Props = {
   categories: Array<{ id: number; name: string }>;
@@ -29,6 +30,7 @@ export default function CreateTour({ categories, defaultCategoryId, defaultType 
   const isSafari = defaultType === "safari";
   const title = isSafari ? "Add Safari" : "Add Tour";
   const advanced = useRef<HTMLDetailsElement>(null);
+  const [preparingImage, setPreparingImage] = useState(false);
   const form = useForm({
     tour_category_id: defaultCategoryId ?? categories[0]?.id ?? 0,
     title: "",
@@ -167,8 +169,8 @@ export default function CreateTour({ categories, defaultCategoryId, defaultType 
             <textarea required maxLength={500} rows={3} value={data.excerpt} onChange={(e) => setData("excerpt", e.target.value)} className={input} />
           </Field>
           <Field label="Cover image (optional)" error={errors.cover_image}>
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setData("cover_image", e.target.files?.[0] ?? null)} className={`${input} file:mr-3 file:font-semibold`} />
-            <span className="text-xs font-normal text-slate-600">JPG, PNG or WebP, up to 5 MB. A default image is used if you leave this blank.</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={async (e) => { const file = e.target.files?.[0] ?? null; if (!file) { setData("cover_image", null); return; } setPreparingImage(true); try { setData("cover_image", await compressImageForUpload(file)); } catch { showImageCompressionError(); setData("cover_image", null); e.target.value = ""; } finally { setPreparingImage(false); } }} className={`${input} file:mr-3 file:font-semibold`} />
+            <span className="text-xs font-normal text-slate-600">JPG, PNG or WebP. Images over 2 MB are compressed automatically.{preparingImage ? " Compressing…" : " A default image is used if you leave this blank."}</span>
           </Field>
           {(!isSafari || !defaultCategoryId || errors.tour_category_id) && categories.length > 0 && (
             <Field label="Category" error={errors.tour_category_id}>
@@ -258,8 +260,8 @@ export default function CreateTour({ categories, defaultCategoryId, defaultType 
         {!categories.length && <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Create an active <Link href="/admin/cms/categories" className="font-bold underline">category</Link> before adding {isSafari ? "a safari" : "a tour"}.</p>}
         <p className="text-sm text-slate-600">Add the itinerary, what’s included and extra photos on the edit screen after saving.</p>
         <div className="flex flex-wrap gap-3">
-          <button type="submit" value="draft" disabled={form.processing || !categories.length} className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 disabled:opacity-50">Save as Draft</button>
-          <button type="submit" value="publish" disabled={form.processing || !categories.length} className="rounded-xl bg-[var(--ocean)] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">Publish</button>
+          <button type="submit" value="draft" disabled={form.processing || preparingImage || !categories.length} className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 disabled:opacity-50">Save as Draft</button>
+          <button type="submit" value="publish" disabled={form.processing || preparingImage || !categories.length} className="rounded-xl bg-[var(--ocean)] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">Publish</button>
           {form.processing && <p role="status" className="self-center text-sm text-slate-600">Saving…</p>}
         </div>
       </form>

@@ -221,6 +221,10 @@
       "_createLucideIcon-Lg2lb_EF.js"
     ]
   },
+  "_compressImageForUpload-BEV_vskg.js": {
+    "file": "assets/compressImageForUpload-BEV_vskg.js",
+    "name": "compressImageForUpload"
+  },
   "_copy-BAwGRFQd.js": {
     "file": "assets/copy-BAwGRFQd.js",
     "name": "copy",
@@ -575,7 +579,7 @@
     ]
   },
   "resources/js/Pages/Admin/Cms/Categories.tsx": {
-    "file": "assets/Categories-B9FiCEtL.js",
+    "file": "assets/Categories-BeKKrhvZ.js",
     "name": "Categories",
     "src": "resources/js/Pages/Admin/Cms/Categories.tsx",
     "isDynamicEntry": true,
@@ -589,11 +593,12 @@
       "_x-DFXGkPiu.js",
       "_plus-Bcr5wsJ9.js",
       "_save-BXYL5Syu.js",
-      "_AdminUi-CYpGPBEP.js"
+      "_AdminUi-CYpGPBEP.js",
+      "_compressImageForUpload-BEV_vskg.js"
     ]
   },
   "resources/js/Pages/Admin/Cms/HeroSlides.tsx": {
-    "file": "assets/HeroSlides-D62KXjNL.js",
+    "file": "assets/HeroSlides-brcxWwRn.js",
     "name": "HeroSlides",
     "src": "resources/js/Pages/Admin/Cms/HeroSlides.tsx",
     "isDynamicEntry": true,
@@ -604,7 +609,8 @@
       "_image-plus-s0TB5Epa.js",
       "_plus-Bcr5wsJ9.js",
       "_save-BXYL5Syu.js",
-      "_AdminUi-CYpGPBEP.js"
+      "_AdminUi-CYpGPBEP.js",
+      "_compressImageForUpload-BEV_vskg.js"
     ]
   },
   "resources/js/Pages/Admin/Cms/HomeContent.tsx": {
@@ -619,7 +625,7 @@
     ]
   },
   "resources/js/Pages/Admin/Cms/HomePhotoCollage.tsx": {
-    "file": "assets/HomePhotoCollage-7AkUfATd.js",
+    "file": "assets/HomePhotoCollage-BpGeNhAL.js",
     "name": "HomePhotoCollage",
     "src": "resources/js/Pages/Admin/Cms/HomePhotoCollage.tsx",
     "isDynamicEntry": true,
@@ -630,11 +636,12 @@
       "_AdminLayout-BkmWxtKL.js",
       "_image-plus-s0TB5Epa.js",
       "_star-CuAXwyxe.js",
-      "_AdminUi-CYpGPBEP.js"
+      "_AdminUi-CYpGPBEP.js",
+      "_compressImageForUpload-BEV_vskg.js"
     ]
   },
   "resources/js/Pages/Admin/Cms/Media.tsx": {
-    "file": "assets/Media-BASZ-DKl.js",
+    "file": "assets/Media-DIu9qsjA.js",
     "name": "Media",
     "src": "resources/js/Pages/Admin/Cms/Media.tsx",
     "isDynamicEntry": true,
@@ -645,7 +652,8 @@
       "_AdminLayout-BkmWxtKL.js",
       "_image-plus-s0TB5Epa.js",
       "_save-BXYL5Syu.js",
-      "_AdminUi-CYpGPBEP.js"
+      "_AdminUi-CYpGPBEP.js",
+      "_compressImageForUpload-BEV_vskg.js"
     ]
   },
   "resources/js/Pages/Admin/Cms/Partners.tsx": {
@@ -756,7 +764,7 @@
     ]
   },
   "resources/js/Pages/Admin/Tours/Create.tsx": {
-    "file": "assets/Create-WNFVeLn3.js",
+    "file": "assets/Create-ER14bhM3.js",
     "name": "Create",
     "src": "resources/js/Pages/Admin/Tours/Create.tsx",
     "isDynamicEntry": true,
@@ -764,15 +772,17 @@
       "_rolldown-runtime-Bh1tDfsg.js",
       "_jsx-runtime-D6CbPNFZ.js",
       "_arrow-left-B0C48CCW.js",
-      "_AdminLayout-BkmWxtKL.js"
+      "_AdminLayout-BkmWxtKL.js",
+      "_compressImageForUpload-BEV_vskg.js"
     ]
   },
   "resources/js/Pages/Admin/Tours/Edit.tsx": {
-    "file": "assets/Edit-Wp6nu8Tf.js",
+    "file": "assets/Edit-BPmyMPLl.js",
     "name": "Edit",
     "src": "resources/js/Pages/Admin/Tours/Edit.tsx",
     "isDynamicEntry": true,
     "imports": [
+      "_rolldown-runtime-Bh1tDfsg.js",
       "_jsx-runtime-D6CbPNFZ.js",
       "_createLucideIcon-Lg2lb_EF.js",
       "_arrow-left-B0C48CCW.js",
@@ -780,7 +790,8 @@
       "_plus-Bcr5wsJ9.js",
       "_save-BXYL5Syu.js",
       "_trash-2-vf74FTLM.js",
-      "_ZanzibarTripFields-B8Tyb-z_.js"
+      "_ZanzibarTripFields-B8Tyb-z_.js",
+      "_compressImageForUpload-BEV_vskg.js"
     ]
   },
   "resources/js/Pages/Admin/Tours/Index.tsx": {
@@ -825,7 +836,7 @@
     ]
   },
   "resources/js/Pages/Admin/Transport/Routes.tsx": {
-    "file": "assets/Routes-Cfecg7jZ.js",
+    "file": "assets/Routes-4rwhWz1G.js",
     "name": "Routes",
     "src": "resources/js/Pages/Admin/Transport/Routes.tsx",
     "isDynamicEntry": true,
@@ -834,7 +845,8 @@
       "_jsx-runtime-D6CbPNFZ.js",
       "_AdminLayout-BkmWxtKL.js",
       "_plus-Bcr5wsJ9.js",
-      "_AdminUi-CYpGPBEP.js"
+      "_AdminUi-CYpGPBEP.js",
+      "_compressImageForUpload-BEV_vskg.js"
     ]
   },
   "resources/js/Pages/Admin/Transport/Show.tsx": {
@@ -1109,7 +1121,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-DJ4GrrpQ.js",
+    "file": "assets/app-BirRHen2.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,

@@ -1,10 +1,11 @@
 import { AdminZanzibarPricing, type ZanzibarPolicy } from "@/Components/AdminZanzibarPricing";
-import { FormEvent } from "react";
+import { FormEvent, useState } from "react";
 import { Link, useForm } from "@inertiajs/react";
 import { ArrowLeft, ExternalLink, Save, Trash2 } from "lucide-react";
 import { AdminLayout } from "@/Components/AdminLayout";
 import { AdminTourContentEditor } from "@/Components/AdminTourContentEditor";
 import { AdminTourGalleryEditor } from "@/Components/AdminTourGalleryEditor";
+import { compressImageForUpload, showImageCompressionError } from "@/lib/compressImageForUpload";
 
 type TourForm = {
   tour_category_id: number;
@@ -68,6 +69,7 @@ type Props = {
 };
 
 export default function AdminTourEdit({ tour, categories, hasBookingHistory, canManagePricing, transferAreas }: Props) {
+  const [preparingImage, setPreparingImage] = useState(false);
   const { data, setData, post, transform, processing, errors } = useForm<TourForm>({
     tour_category_id: tour.tour_category_id,
     experience_type: tour.experience_type,
@@ -239,7 +241,7 @@ export default function AdminTourEdit({ tour, categories, hasBookingHistory, can
         <section className="grid gap-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] md:p-7">
           {isZanzibar && !tour.zanzibar_pricing && data.pricing_unit && data.is_published && !tour.is_published && <Field label="I verified admissions, inclusions and operator requirements before publication" error={errors.operator_verified}><input type="checkbox" checked={data.operator_verified} onChange={(e) => setData("operator_verified", e.target.checked)} /></Field>}
           {tour.cover_image_path && <img src={tour.cover_image_path} alt="" className="aspect-video max-w-md rounded-xl object-cover" />}
-          <Field label="Replace cover image" error={errors.cover_image}><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setData("cover_image", e.target.files?.[0] ?? null)} className={input} /></Field>
+          <Field label="Replace cover image" error={errors.cover_image}><input type="file" accept="image/jpeg,image/png,image/webp" onChange={async (e) => { const file = e.target.files?.[0] ?? null; if (!file) { setData("cover_image", null); return; } setPreparingImage(true); try { setData("cover_image", await compressImageForUpload(file)); } catch { showImageCompressionError(); setData("cover_image", null); e.target.value = ""; } finally { setPreparingImage(false); } }} className={input} />{preparingImage && <span role="status" className="text-xs text-slate-500">Compressing image…</span>}</Field>
           <div className="flex flex-wrap gap-5">
             {[
               ["is_published", "Published"],
@@ -261,8 +263,8 @@ export default function AdminTourEdit({ tour, categories, hasBookingHistory, can
 
         <div className="sticky bottom-4 z-20 flex items-center justify-between gap-4 rounded-3xl border border-cyan-100 bg-white/95 p-3 shadow-xl backdrop-blur">
           <p className="hidden pl-2 text-xs text-slate-500 sm:block">Save before editing structured content or gallery below.</p>
-          <button disabled={processing} className="ml-auto inline-flex items-center gap-2 rounded-xl bg-[var(--ocean)] px-6 py-3 font-bold text-white disabled:opacity-60">
-            <Save className="h-4 w-4" /> {processing ? "Saving…" : "Save changes"}
+          <button disabled={processing || preparingImage} className="ml-auto inline-flex items-center gap-2 rounded-xl bg-[var(--ocean)] px-6 py-3 font-bold text-white disabled:opacity-60">
+            <Save className="h-4 w-4" /> {preparingImage ? "Compressing image…" : processing ? "Saving…" : "Save changes"}
           </button>
         </div>
       </form>
